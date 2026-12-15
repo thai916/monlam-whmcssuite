@@ -11,7 +11,7 @@ if (!defined('MDBS_QP_LIB')) {
     define('MDBS_QP_LIB', true);
 }
 if (!defined('MDBS_VERSION')) {
-    define('MDBS_VERSION', '0.3.0');
+    define('MDBS_VERSION', '0.3.1');
 }
 
 foreach ([

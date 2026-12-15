@@ -14,6 +14,8 @@ class AdminControllerTest extends TestCase
 {
     /** @var Fixture */
     private $f;
+    /** @var array redirects captured from the one-click switch */
+    private $redirects = array();
 
     protected function setUp()
     {
@@ -34,7 +36,10 @@ class AdminControllerTest extends TestCase
             'addonmodules.php?module=pause_reminders',
             1,
             'TOKEN123',
-            45
+            45,
+            function ($invoiceId, $page) {
+                $this->redirects[] = array($invoiceId, $page);
+            }
         );
     }
 
@@ -140,6 +145,45 @@ class AdminControllerTest extends TestCase
         $this->assertContains('Settings saved.', $html);
         $this->assertSame('paused', $this->f->store->getRecord(1)['status']);
         $this->assertSame(array(10), $this->f->rm->protectedServiceIds(1));
+    }
+
+    public function testQuickTogglePausesAndReturnsToTheInvoiceView()
+    {
+        $this->post(array('action' => 'invoice', 'invoiceid' => '1'), array('do' => 'quick_toggle', 'state' => 'pause', 'return' => 'view'));
+        $this->assertSame('paused', $this->f->store->getRecord(1)['status']);
+        $this->assertSame(array(), $this->f->rm->protectedServiceIds(1), 'the switch never adds hosting protection');
+        $this->assertSame(array(array(1, 'view')), $this->redirects);
+    }
+
+    public function testQuickToggleResumeMovesAPastDueDateAndSendsNoEmail()
+    {
+        $this->f->pause(1, array(10));
+        $this->post(array('action' => 'invoice', 'invoiceid' => '1'), array('do' => 'quick_toggle', 'state' => 'resume', 'return' => 'legacy'));
+        $rec = $this->f->store->getRecord(1);
+        $this->assertSame('resumed', $rec['status']);
+        $this->assertSame('2026-12-11', $rec['resumed_due_date'], 'past due date moves to today + 7');
+        $this->assertSame('2026-12-18', $rec['hosting_release_date']);
+        $this->assertSame(array(), $this->f->gw->emails);
+        $this->assertSame(array(array(1, 'legacy')), $this->redirects);
+    }
+
+    public function testQuickToggleResumeKeepsAFutureDueDate()
+    {
+        $this->f->invoice(7, 1, 'Unpaid', 100, 100, '2027-01-04');
+        $this->f->pause(7);
+        $this->post(array('action' => 'invoice', 'invoiceid' => '7'), array('do' => 'quick_toggle', 'state' => 'resume'));
+        $this->assertSame('2027-01-04', $this->f->store->getRecord(7)['resumed_due_date']);
+    }
+
+    public function testQuickToggleFailureShowsTheErrorAndDoesNotRedirect()
+    {
+        $this->f->invoice(5, 1, 'Paid', 100, 0);
+        $html = $this->post(array('action' => 'invoice', 'invoiceid' => '5'), array('do' => 'quick_toggle', 'state' => 'pause'));
+        $this->assertContains('alert-danger', $html);
+        $this->assertNull($this->f->store->getRecord(5));
+        $this->assertSame(array(), $this->redirects);
+        $this->post(array('action' => 'invoice', 'invoiceid' => '2'), array('do' => 'quick_toggle', 'state' => 'resume'));
+        $this->assertSame(array(), $this->redirects, 'resuming an invoice that is not paused is refused');
     }
 
     public function testStateChangingActionsIgnoreGetRequests()

@@ -124,7 +124,7 @@ final class HookHandlers
             if ($id <= 0 || !Settings::isInstalled()) {
                 return '';
             }
-            $manage = 'addonmodules.php?module=monlam_whmcssuite&feature=quick_pay&invoice=' . $id;
+            $manage = \MonlamWhmcsSuite\Core\Access::adminUrl('addonmodules.php?module=monlam_whmcssuite&feature=quick_pay&invoice=' . $id);
             $facts = InvoiceService::facts($id);
             $code = InvoiceService::eligibility($facts);
             $html = '<div class="mdqp-box" style="margin:10px 0;padding:10px 12px;border:1px solid #ddd;border-radius:4px;background:#fafafa">'

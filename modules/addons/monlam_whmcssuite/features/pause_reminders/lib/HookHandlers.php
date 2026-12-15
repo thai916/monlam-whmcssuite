@@ -77,10 +77,29 @@ final class HookHandlers
     }
 
     /**
-     * AdminInvoicesControlsOutput: a read-only status panel with links to the
-     * per-invoice addon page. No forms are rendered here (the hook output sits
-     * inside WHMCS' own invoice form and nested forms are invalid HTML).
+     * Invoice page panel: a Pause/Resume switch plus a link to the full per-invoice page. No <form> is
+     * rendered (on invoices.php the hook output sits inside WHMCS' own form; nested forms are invalid HTML).
      */
+    private static $assetsDone = false;
+
+    /** Switch styling and the click handler, emitted once per page. */
+    private static function switchAssets(): string
+    {
+        if (self::$assetsDone) {
+            return '';
+        }
+        self::$assetsDone = true;
+        return '<style>.mdbs-switch{position:relative;display:inline-block;width:40px;height:22px;margin:0;vertical-align:middle;cursor:pointer}'
+            . '.mdbs-switch input{opacity:0;width:0;height:0;position:absolute}.mdbs-switch span{position:absolute;top:0;left:0;right:0;bottom:0;background:#f0ad4e;border-radius:22px;transition:.2s}'
+            . '.mdbs-switch span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}'
+            . '.mdbs-switch input:checked+span{background:#5cb85c}.mdbs-switch input:checked+span:before{transform:translateX(18px)}</style>'
+            . '<script>function mdbsToggle(el){if(!window.confirm(el.getAttribute("data-confirm"))){return false;}'
+            . 'var f=document.createElement("form");f.method="post";f.action=el.getAttribute("data-action");'
+            . 'var v={token:el.getAttribute("data-token"),"do":"quick_toggle",state:el.getAttribute("data-state"),"return":el.getAttribute("data-return")};'
+            . 'for(var k in v){var i=document.createElement("input");i.type="hidden";i.name=k;i.value=v[k];f.appendChild(i);}'
+            . 'document.body.appendChild(f);f.submit();return true;}</script>';
+    }
+
     public static function invoicePanel(array $vars): string
     {
         try {
@@ -94,33 +113,40 @@ final class HookHandlers
                 ->whereIn('protection_status', array('active', 'pending'))
                 ->count();
 
-            $link = 'addonmodules.php?module=' . Support::MODULE . '&feature=pause_reminders&action=invoice&invoiceid=' . $invoiceId;
+            $link = \MonlamWhmcsSuite\Core\Access::adminUrl(
+                'addonmodules.php?module=' . Support::MODULE . '&feature=pause_reminders&action=invoice&invoiceid=' . $invoiceId
+            );
             $paused = $record !== null && (int) $record->reminders_paused === 1;
             $status = $record === null ? 'none' : (string) $record->status;
+            $invoice = Container::gateway()->getInvoice($invoiceId);
+            $open = $invoice !== null && Support::canPause($invoice['status'], $invoice['balance']);
 
             if ($paused) {
                 $badge = '<span class="label label-warning">' . Support::h(Lang::t('panel.paused')) . '</span>';
-            } elseif ($status === 'resumed') {
-                $badge = '<span class="label label-info">' . Support::h(Lang::t('panel.resumed')) . '</span>';
-            } elseif ($status === 'completed') {
+            } elseif ($status === 'completed' || !$open) {
                 $badge = '<span class="label label-default">' . Support::h(Lang::t('panel.completed')) . '</span>';
             } else {
                 $badge = '<span class="label label-success">' . Support::h(Lang::t('panel.active')) . '</span>';
             }
-            $html = '<div style="margin:10px 0;padding:10px 12px;border:1px solid #ddd;border-left:4px solid #f0ad4e;background:#fafafa;">'
-                . '<strong>' . Support::h(Lang::t('panel.title')) . '</strong> &nbsp; '
-                . Support::h(Lang::t('panel.reminders')) . ': ' . $badge;
+            $html = '<div class="mdbs-pr-row" style="margin:6px 0;padding:8px 12px;border:1px solid #ddd;border-left:4px solid #f0ad4e;background:#fafafa;">'
+                . '<strong>' . Support::h(Lang::t('panel.reminders')) . '</strong> &nbsp; ';
+            if ($paused || $open) {
+                // A switch, not a form: on invoices.php this markup sits inside WHMCS' own form, so the POST form is
+                // built by script on click (CSRF token, POST only; the addon page re-checks access and permission).
+                $token = function_exists('generate_token') ? (string) generate_token('plain') : '';
+                $return = isset($vars['mdbs_page']) && $vars['mdbs_page'] === 'view' ? 'view' : 'legacy';
+                $html .= '<label class="mdbs-switch" title="' . Support::h(Lang::t($paused ? 'panel.resume' : 'panel.pause')) . '">'
+                    . '<input type="checkbox"' . ($paused ? '' : ' checked') . ' onclick="return mdbsToggle(this);"'
+                    . ' data-action="' . Support::h($link) . '" data-token="' . Support::h($token) . '"'
+                    . ' data-state="' . ($paused ? 'resume' : 'pause') . '" data-return="' . $return . '"'
+                    . ' data-confirm="' . Support::h(Lang::t($paused ? 'panel.confirm_resume' : 'panel.confirm_pause')) . '"><span></span></label> ';
+            }
+            $html .= $badge;
             if ($protected > 0) {
                 $html .= ' &nbsp; ' . Support::h(Lang::t('panel.hosting_protected', array('count' => $protected)));
             }
-            $html .= '<br /><a class="btn btn-default btn-sm" style="margin-top:6px" href="' . Support::h($link) . '">'
-                . Support::h(Lang::t($paused ? 'panel.manage' : 'panel.configure')) . '</a>';
-            if ($paused) {
-                $html .= ' <a class="btn btn-success btn-sm" style="margin-top:6px" href="' . Support::h(
-                    'addonmodules.php?module=' . Support::MODULE . '&feature=pause_reminders&action=resume&invoiceid=' . $invoiceId
-                ) . '">' . Support::h(Lang::t('panel.resume')) . '</a>';
-            }
-            $html .= '</div>';
+            $html .= ' &nbsp; <a href="' . Support::h($link) . '" style="font-size:90%">' . Support::h(Lang::t('panel.options')) . '</a>';
+            $html .= '</div>' . self::switchAssets();
             return $html;
         } catch (\Throwable $e) {
             self::fail('invoice panel', $e);

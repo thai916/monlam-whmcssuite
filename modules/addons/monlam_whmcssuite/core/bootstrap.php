@@ -12,7 +12,7 @@ if (!defined('WHMCS')) {
 }
 
 if (!defined('MDBS_VERSION')) {
-    define('MDBS_VERSION', '0.3.0');
+    define('MDBS_VERSION', '0.3.1');
 }
 if (!defined('MDBS_DIR')) {
     define('MDBS_DIR', dirname(__DIR__));

@@ -40,6 +40,36 @@ final class Access
         }
     }
 
+    /**
+     * Absolute URL path of an admin-area script, e.g. "/monlam/addonmodules.php". Relative links break on the
+     * WHMCS 9 routed invoice view (/admin/index.php/admin/billing/invoice/ID), so panels use this instead.
+     */
+    public static function adminUrl(string $file): string
+    {
+        $script = isset($_SERVER['SCRIPT_NAME']) ? str_replace('\\', '/', (string) $_SERVER['SCRIPT_NAME']) : '';
+        $dir = rtrim(str_replace('\\', '/', dirname($script)), '/');
+        if ($script === '' || !preg_match('#^[A-Za-z0-9_./~-]*$#', $dir)) {
+            return $file;
+        }
+        return $dir . '/' . ltrim($file, '/');
+    }
+
+    /** Admin folder name (custom admin path), as used in WHMCS routes such as /{folder}/billing/invoice/ID. */
+    public static function adminFolder(): string
+    {
+        $base = basename(dirname(self::adminUrl('x')));
+        return preg_match('/^[A-Za-z0-9_-]+$/', $base) ? $base : 'admin';
+    }
+
+    /** The invoice page an admin came from: the WHMCS 9 invoice view, or the classic invoices.php edit page. */
+    public static function invoicePageUrl(int $invoiceId, string $which): string
+    {
+        if ($which === 'view') {
+            return self::adminUrl('index.php?rp=/' . self::adminFolder() . '/billing/invoice/' . $invoiceId);
+        }
+        return self::adminUrl('invoices.php?action=edit&id=' . $invoiceId);
+    }
+
     /** WHMCS role permission such as "Configure Addon Modules". Fails closed. */
     public static function can(string $permission): bool
     {

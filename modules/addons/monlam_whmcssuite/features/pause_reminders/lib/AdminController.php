@@ -29,6 +29,8 @@ final class AdminController
     private $adminId;
     private $token;
     private $ageDays;
+    /** @var callable|null fn(int $invoiceId, string $page): void; tests capture the redirect instead of exiting */
+    private $redirector;
 
     public function __construct(
         ReminderManager $reminders,
@@ -38,8 +40,10 @@ final class AdminController
         string $modulelink,
         int $adminId,
         string $token,
-        int $ageDays
+        int $ageDays,
+        ?callable $redirector = null
     ) {
+        $this->redirector = $redirector;
         $this->reminders = $reminders;
         $this->hosting = $hosting;
         $this->store = $store;
@@ -159,6 +163,19 @@ final class AdminController
                 }
                 return array('resume', $flash, $submitted);
 
+            case 'quick_toggle':
+                // One-click switch on the invoice page. Pause keeps hosting protection untouched; resume keeps the
+                // current due date when it is still in the future (else today + DEFAULT_RESUME_DAYS), sends no
+                // email, and releases any hosting protection on a date. The full resume page has every option.
+                $result = isset($post['state']) && $post['state'] === 'pause'
+                    ? $this->reminders->savePause($invoiceId, $this->adminId, array('pause' => true))
+                    : $this->quickResume($invoiceId);
+                if ($result['ok']) {
+                    // Exits in WHMCS; returns only when a test redirector is injected.
+                    $this->redirect($invoiceId, isset($post['return']) && $post['return'] === 'view' ? 'view' : 'legacy');
+                }
+                return array('invoice', $this->flashFromResult($result), $submitted);
+
             case 'retry_email':
                 $result = $this->reminders->retryEmail($invoiceId, $this->adminId, isset($post['nonce']) ? (string) $post['nonce'] : '');
                 return array('invoice', $this->flashFromResult($result), $submitted);
@@ -208,6 +225,40 @@ final class AdminController
                 ), $submitted);
         }
         return array($action, array('type' => 'danger', 'messages' => array(Lang::t('err.unknown_action'))), $submitted);
+    }
+
+    private function quickResume(int $invoiceId): array
+    {
+        $invoice = $this->gateway->getInvoice($invoiceId);
+        if ($invoice === null) {
+            return $this->reminders->resume($invoiceId, $this->adminId, array()); // returns the proper error
+        }
+        $today = Support::today();
+        $current = Support::parseDate(substr((string) $invoice['duedate'], 0, 10));
+        $due = $current !== null && $current > $today ? $current : Support::addDays($today, Support::DEFAULT_RESUME_DAYS);
+        return $this->reminders->resume($invoiceId, $this->adminId, array(
+            'due_date' => $due,
+            'send_email' => false,
+            'hosting_mode' => 'date',
+            'hosting_date' => Support::addDays($due, Support::DEFAULT_HOSTING_RELEASE_DAYS),
+            'nonce' => (string) $this->reminders->issueNonce($invoiceId),
+        ));
+    }
+
+    /** Back to the invoice page after a successful one-click change (URL is built server-side only). */
+    private function redirect(int $invoiceId, string $page): void
+    {
+        if ($this->redirector !== null) {
+            call_user_func($this->redirector, $invoiceId, $page);
+            return;
+        }
+        $url = \MonlamWhmcsSuite\Core\Access::invoicePageUrl($invoiceId, $page);
+        if (!headers_sent()) {
+            header('Location: ' . $url, true, 303);
+            exit;
+        }
+        echo '<script>window.location.href=' . json_encode($url) . ';</script>';
+        exit;
     }
 
     private function flashFromResult(array $result): array

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1] - Development Preview
+
+Not yet tested in a running WHMCS (unit tests only); verify on WHMCS 9 before production use.
+
+### Changed
+- Unit tests for the one-click switch (pause, resume with past and future due dates, refusals).
+- Invoice page panel: the Pause Reminders "Configure" button is replaced by a one-click Pause/Resume switch (POST with the WHMCS admin token; the addon page re-checks addon access and the "Manage Invoice" permission). Resume from the switch keeps the due date when it is still in the future (otherwise today + 7 days), sends no email, and releases hosting protection on a date; "More options" opens the full per-invoice page.
+- The panel (switch + Quick Pay URL, Copy, WhatsApp) now also shows on the WHMCS 9 invoice view (`index.php/{admin}/billing/invoice/ID`, path routing), not only on the Manage Invoice page (`invoices.php`). Panel links are absolute admin paths so they work from routed pages.
+
 ## [0.3.0] - Development Preview
 
 ### Changed

@@ -150,22 +150,46 @@ final class Hooks
     }
 
     /**
-     * WHMCS 8.13 renders invoices on the routed page /admin/billing/invoice/{id}, which does not dispatch
+     * WHMCS 8.13+ and 9 render invoices on the routed view /admin/billing/invoice/{id}, which does not dispatch
      * AdminInvoicesControlsOutput (verified on 8.13.1). The documented AdminAreaFooterOutput hook is used there instead:
      * the same panel is emitted hidden and moved under the page heading. Never both on one request.
      */
+    /**
+     * Invoice id of the routed invoice view, or 0. WHMCS 8.13 uses index.php?rp=/{admin}/billing/invoice/ID;
+     * WHMCS 9 uses path routing, index.php/{admin}/billing/invoice/ID. Sub-routes (modals, actions) do not match.
+     */
+    private static function routedInvoiceId(): int
+    {
+        $candidates = array();
+        if (isset($_GET['rp'])) {
+            $candidates[] = (string) $_GET['rp'];
+        }
+        if (isset($_SERVER['PATH_INFO'])) {
+            $candidates[] = (string) $_SERVER['PATH_INFO'];
+        }
+        if (isset($_SERVER['REQUEST_URI'])) {
+            $candidates[] = (string) parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        }
+        foreach ($candidates as $route) {
+            if (preg_match('#/billing/invoice/(\d+)/?$#', $route, $m)) {
+                return (int) $m[1];
+            }
+        }
+        return 0;
+    }
+
     public static function adminFooter($vars): string
     {
         try {
             if (self::$panelShown) {
                 return '';
             }
-            $route = isset($_GET['rp']) ? (string) $_GET['rp'] : '';
-            if (!preg_match('#^/admin/billing/invoice/(\d+)(?:/|$)#', $route, $m)) {
+            $invoiceId = self::routedInvoiceId();
+            if ($invoiceId <= 0) {
                 return '';
             }
-            $userId = (int) \WHMCS\Database\Capsule::table('tblinvoices')->where('id', (int) $m[1])->value('userid');
-            $panel = self::adminInvoicesControls(array('invoiceid' => (int) $m[1], 'userid' => $userId));
+            $userId = (int) \WHMCS\Database\Capsule::table('tblinvoices')->where('id', $invoiceId)->value('userid');
+            $panel = self::adminInvoicesControls(array('invoiceid' => $invoiceId, 'userid' => $userId, 'mdbs_page' => 'view'));
             if ($panel === '') {
                 return '';
             }

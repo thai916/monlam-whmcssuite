@@ -34,6 +34,10 @@ $_ADDONLANG = array(
     'panel.manage' => 'Manage',
     'panel.configure' => 'Configure',
     'panel.resume' => 'Resume Payment Reminders',
+    'panel.pause' => 'Pause Payment Reminders',
+    'panel.options' => 'More options',
+    'panel.confirm_pause' => 'Pause payment reminders for this invoice?',
+    'panel.confirm_resume' => 'Resume payment reminders for this invoice? The due date stays the same if it is still in the future, otherwise it moves to 7 days from today. No email is sent now.',
 
     // Dashboard
     'dash.paused_invoices' => 'Invoices with paused reminders',
