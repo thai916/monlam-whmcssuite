@@ -145,7 +145,7 @@ t('Rotate generates a new webhook secret; the old one stops authenticating; issu
     ok(TokenService::resolve($tok) !== null, 'payment URLs keep working');
 });
 t('rotation is recorded in the activity log (without the secret)', function () {
-    $rows = Capsule::table('tblactivitylog')->where('description', 'like', 'MD Quick Pay: Webhook secret rotated%')->get();
+    $rows = Capsule::table('tblactivitylog')->where('description', 'like', 'Quick Pay: Webhook secret rotated%')->get();
     ok(count($rows) >= 1);
     foreach ($rows as $r) {
         ok(strpos($r->description, Secrets::get('webhook_secret')) === false);

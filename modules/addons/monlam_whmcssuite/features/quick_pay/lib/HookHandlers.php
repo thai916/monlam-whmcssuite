@@ -59,7 +59,7 @@ final class HookHandlers
         if (($vars['type'] ?? '') !== 'invoice') {
             return [];
         }
-        return ['md_payment_url' => 'MD Quick Pay: permanent guest payment URL (empty when the invoice is not payable online)'];
+        return ['md_payment_url' => 'Quick Pay: permanent guest payment URL (empty when the invoice is not payable online)'];
     }
 
     /** Invoice became paid/cancelled/refunded/moved gateway: queue cancellation (DB only). */
@@ -127,8 +127,8 @@ final class HookHandlers
             $manage = \MonlamWhmcsSuite\Core\Access::adminUrl('addonmodules.php?module=monlam_whmcssuite&feature=quick_pay&invoice=' . $id);
             $facts = InvoiceService::facts($id);
             $code = InvoiceService::eligibility($facts);
-            $html = '<div class="mdqp-box" style="margin:10px 0;padding:10px 12px;border:1px solid #ddd;border-radius:4px;background:#fafafa">'
-                . '<strong>MD Quick Pay</strong> ';
+            $html = '<div class="mdqp-box" style="flex:1 1 480px;margin:0;padding:8px 12px;border:1px solid #ddd;border-left:4px solid #5bc0de;background:#fafafa">'
+                . '<strong>Quick Pay</strong> ';
             if (!Settings::enabled()) {
                 return $html . '<span class="text-muted">— new payment links are disabled.</span> <a href="' . Security::e($manage) . '">Manage</a></div>';
             }
@@ -145,7 +145,7 @@ final class HookHandlers
             }
             $fieldId = 'mdqp-url-' . $id;
             $wa = 'https://wa.me/?text=' . rawurlencode('Payment link for invoice #' . $id . ': ' . $url);
-            return $html . '<br><input type="text" id="' . $fieldId . '" class="form-control input-inline" style="width:70%;display:inline-block" readonly value="' . Security::e($url) . '"> '
+            return $html . ' <input type="text" id="' . $fieldId . '" class="form-control input-sm input-inline" style="width:340px;max-width:100%;display:inline-block" readonly value="' . Security::e($url) . '"> '
                 . '<button type="button" class="btn btn-default btn-sm" onclick="var f=document.getElementById(\'' . $fieldId . '\');f.select();document.execCommand(\'copy\');">Copy</button> '
                 . '<a class="btn btn-default btn-sm" target="_blank" rel="noopener noreferrer" href="' . Security::e($wa) . '">Share on WhatsApp</a> '
                 . '<a href="' . Security::e($manage) . '">Manage</a></div>';

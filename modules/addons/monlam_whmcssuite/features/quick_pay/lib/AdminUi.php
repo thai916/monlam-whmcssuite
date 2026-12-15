@@ -86,11 +86,11 @@ final class AdminUi
             switch ($action) {
                 case 'reveal_secret':
                     Log::activity("Webhook secret revealed by admin #{$admin}.");
-                    return ['info', 'The webhook secret is shown below. Copy it into the MD Quick Pay webhook in the Razorpay dashboard, then reload this page to hide it again.'];
+                    return ['info', 'The webhook secret is shown below. Copy it into the Quick Pay webhook in the Razorpay dashboard, then reload this page to hide it again.'];
                 case 'rotate_secret':
                     Secrets::rotate('webhook_secret');
                     Log::activity("Webhook secret rotated by admin #{$admin}. Update it in the Razorpay dashboard.");
-                    return ['warning', 'A new webhook secret was generated. Copy it into the MD Quick Pay webhook in the Razorpay dashboard now; until then incoming webhooks are rejected (cron still recovers payments).'];
+                    return ['warning', 'A new webhook secret was generated. Copy it into the Quick Pay webhook in the Razorpay dashboard now; until then incoming webhooks are rejected (cron still recovers payments).'];
                 case 'queue_cancel_all':
                     $n = LinkService::queueCancelAll();
                     $stats = Cron::run(50, 40);
@@ -171,7 +171,7 @@ final class AdminUi
             ['Live (non-terminal) links', (string) $live],
             ['Payments needing attention', $review > 0 ? '<span class="label label-danger">' . $review . '</span>' : '0'],
         ];
-        $h = '<div class="panel panel-default"><div class="panel-heading"><strong>MD Quick Pay</strong> <span class="label label-warning">v' . Security::e(MDBS_VERSION) . ' Development Preview</span></div>'
+        $h = '<div class="panel panel-default"><div class="panel-heading"><strong>Quick Pay</strong> <span class="label label-warning">v' . Security::e(MDBS_VERSION) . ' Development Preview</span></div>'
             . '<table class="table"><tbody>';
         foreach ($rows as [$k, $v]) {
             $h .= '<tr><td style="width:240px"><strong>' . Security::e($k) . '</strong></td><td>' . $v . '</td></tr>';

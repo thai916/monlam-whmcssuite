@@ -156,7 +156,7 @@ final class Log
     public static function activity(string $message): void
     {
         if (function_exists('logActivity')) {
-            logActivity('MD Quick Pay: ' . substr($message, 0, 400));
+            logActivity('Quick Pay: ' . substr($message, 0, 400));
         }
     }
 

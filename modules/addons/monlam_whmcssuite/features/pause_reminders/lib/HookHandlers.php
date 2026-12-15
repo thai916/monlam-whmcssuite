@@ -128,7 +128,7 @@ final class HookHandlers
             } else {
                 $badge = '<span class="label label-success">' . Support::h(Lang::t('panel.active')) . '</span>';
             }
-            $html = '<div class="mdbs-pr-row" style="margin:6px 0;padding:8px 12px;border:1px solid #ddd;border-left:4px solid #f0ad4e;background:#fafafa;">'
+            $html = '<div class="mdbs-pr-row" style="flex:0 1 auto;margin:0;padding:8px 12px;border:1px solid #ddd;border-left:4px solid #f0ad4e;background:#fafafa;">'
                 . '<strong>' . Support::h(Lang::t('panel.reminders')) . '</strong> &nbsp; ';
             if ($paused || $open) {
                 // A switch, not a form: on invoices.php this markup sits inside WHMCS' own form, so the POST form is

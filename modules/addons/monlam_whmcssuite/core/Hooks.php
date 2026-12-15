@@ -128,7 +128,11 @@ final class Hooks
 
     private static $panelShown = false;
 
-    /** One coherent panel on the admin invoice page (classic invoices.php page: AdminInvoicesControlsOutput). */
+    /**
+     * One panel for the admin invoice page. On invoices.php (AdminInvoicesControlsOutput) WHMCS prints hook output in
+     * the status column, so the panel is emitted hidden and moved by script to a full-width bar under the page heading,
+     * the same place as on the routed invoice view. Without script it stays where WHMCS printed it.
+     */
     public static function adminInvoicesControls($vars): string
     {
         $vars = (array) $vars;
@@ -146,14 +150,18 @@ final class Hooks
             return '';
         }
         self::$panelShown = true;
-        return '<div class="mdbs-invoice-panel" style="margin:10px 0"><div style="font-weight:bold;margin-bottom:2px">Monlam WHMCS Suite</div>' . $pr . $qp . '</div>';
+        $panel = '<div class="mdbs-invoice-panel" style="margin:10px 0 15px;text-align:left">'
+            . '<div style="font-weight:bold;margin-bottom:4px">Monlam WHMCS Suite</div>'
+            . '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:stretch">' . $pr . $qp . '</div></div>';
+        $js = <<<'JS'
+<script>(function(){var h=document.getElementById("mdbs-panel-holder");if(!h){return;}h.removeAttribute("id");
+var p=h.firstElementChild;var c=document.querySelector(".contentarea");var t=c?c.querySelector("h1"):null;
+if(p&&t&&t.parentNode){t.parentNode.insertBefore(p,t.nextSibling);h.parentNode.removeChild(h);}
+else if(p&&c){c.insertBefore(p,c.firstChild);h.parentNode.removeChild(h);}else{h.style.display="block";}})();</script>
+JS;
+        return '<div id="mdbs-panel-holder" style="display:none">' . $panel . '</div>' . $js;
     }
 
-    /**
-     * WHMCS 8.13+ and 9 render invoices on the routed view /admin/billing/invoice/{id}, which does not dispatch
-     * AdminInvoicesControlsOutput (verified on 8.13.1). The documented AdminAreaFooterOutput hook is used there instead:
-     * the same panel is emitted hidden and moved under the page heading. Never both on one request.
-     */
     /**
      * Invoice id of the routed invoice view, or 0. WHMCS 8.13 uses index.php?rp=/{admin}/billing/invoice/ID;
      * WHMCS 9 uses path routing, index.php/{admin}/billing/invoice/ID. Sub-routes (modals, actions) do not match.
@@ -178,6 +186,11 @@ final class Hooks
         return 0;
     }
 
+    /**
+     * WHMCS 8.13+ and 9 render invoices on the routed view /admin/billing/invoice/{id}, which does not dispatch
+     * AdminInvoicesControlsOutput (verified on 8.13.1). The documented AdminAreaFooterOutput hook is used there instead.
+     * Never both on one request.
+     */
     public static function adminFooter($vars): string
     {
         try {
@@ -189,16 +202,7 @@ final class Hooks
                 return '';
             }
             $userId = (int) \WHMCS\Database\Capsule::table('tblinvoices')->where('id', $invoiceId)->value('userid');
-            $panel = self::adminInvoicesControls(array('invoiceid' => $invoiceId, 'userid' => $userId, 'mdbs_page' => 'view'));
-            if ($panel === '') {
-                return '';
-            }
-            $js = <<<'JS'
-<script>(function(){var h=document.getElementById("mdbs-panel-holder");if(!h){return;}
-var p=h.firstElementChild;var t=document.querySelector(".contentarea h1")||document.querySelector(".contentarea");
-if(p&&t&&t.parentNode){t.parentNode.insertBefore(p,t.nextSibling);h.parentNode.removeChild(h);}else{h.style.display="block";}})();</script>
-JS;
-            return '<div id="mdbs-panel-holder" style="display:none">' . $panel . '</div>' . $js;
+            return self::adminInvoicesControls(array('invoiceid' => $invoiceId, 'userid' => $userId, 'mdbs_page' => 'view'));
         } catch (\Throwable $e) {
             return '';
         }

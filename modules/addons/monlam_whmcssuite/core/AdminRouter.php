@@ -145,7 +145,7 @@ final class AdminRouter
         }
         $h .= '<h4>Billing Suite / Quick Pay / Pause Reminders entries in the WHMCS Activity Log (latest 100)</h4><table class="table table-condensed"><tbody>';
         $q = Capsule::table('tblactivitylog')->where(function ($w) {
-            $w->where('description', 'like', 'Monlam WHMCS Suite:%')->orWhere('description', 'like', 'MD Quick Pay:%')->orWhere('description', 'like', 'MD Pause Reminders:%');
+            $w->where('description', 'like', 'Monlam WHMCS Suite:%')->orWhere('description', 'like', 'MD Quick Pay:%')->orWhere('description', 'like', 'Quick Pay:%')->orWhere('description', 'like', 'MD Pause Reminders:%');
         })->orderBy('id', 'desc')->limit(100)->get();
         foreach ($q as $r) {
             $h .= '<tr><td style="white-space:nowrap">' . self::e($r->date) . '</td><td>' . self::e($r->description) . '</td></tr>';

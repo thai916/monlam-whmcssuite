@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.3] - Development Preview
+
+Unit-tested only; not yet run in a WHMCS 9 install.
+
+### Changed
+- Invoice page: on the classic edit page (`invoices.php`, including new and Draft invoices) the suite panel now moves to a full-width bar under the "Invoice #" heading, the same place as on the WHMCS 9 invoice view, instead of sitting in the status column. Payment reminders and Quick Pay sit side by side.
+- "MD Quick Pay" is now "Quick Pay" in the admin panel, the Quick Pay admin page, the merge-field description and new Activity Log entries (the log view still lists older "MD Quick Pay:" entries).
+
 ## [0.3.2] - Development Preview
 
 Unit-tested only; not yet run in a WHMCS 9 install.
