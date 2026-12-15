@@ -22,7 +22,7 @@ define('MD_MODULE_DIR', dirname(__DIR__, 2) . '/modules/addons/monlam_whmcssuite
 
 foreach (array(
     'Support', 'Lang', 'StoreInterface', 'GatewayInterface', 'AuditLogger',
-    'HostingProtectionManager', 'ReminderManager', 'EmailGuard', 'View', 'AdminController',
+    'HostingProtectionManager', 'ReminderManager', 'EmailGuard', 'View', 'AdminController', 'WhatsAppBridge',
 ) as $class) {
     require_once MD_MODULE_DIR . '/lib/' . $class . '.php';
 }

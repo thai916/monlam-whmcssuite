@@ -40,6 +40,8 @@ $_ADDONLANG = array(
     'panel.confirm_resume' => 'Resume payment reminders for this invoice? The due date stays the same if it is still in the future, otherwise it moves to 7 days from today. No email is sent now.',
 
     // Dashboard
+    'dash.whatsapp_ok' => 'WhatsApp addon detected: pause-aware notifications "MonlamInvoice6DaysLate" and "MonlamInvoice15DaysLate" are installed. Use them in the WhatsApp addon instead of "Invoice6DaysLate" and "Invoice15DaysLate".',
+    'dash.whatsapp_error' => 'WhatsApp addon detected, but the pause-aware notifications could not be copied to modules/addons/lknhooknotification/src/Notifications/Custom/. Check that folder is writable, or copy features/pause_reminders/whatsapp/MonlamLateInvoiceNotifications.php there yourself.',
     'dash.paused_invoices' => 'Invoices with paused reminders',
     'dash.protected_services' => 'Protected hosting services',
     'dash.awaiting' => 'Awaiting final payment',

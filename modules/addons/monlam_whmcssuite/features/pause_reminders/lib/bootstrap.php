@@ -14,7 +14,7 @@ $mdPauseRemindersLib = __DIR__;
 foreach (array(
     'Support', 'Lang', 'StoreInterface', 'GatewayInterface', 'Schema', 'CapsuleStore', 'WhmcsGateway',
     'AuditLogger', 'HostingProtectionManager', 'ReminderManager', 'Container', 'EmailGuard',
-    'HookHandlers', 'View', 'AdminController',
+    'HookHandlers', 'View', 'AdminController', 'WhatsAppBridge',
 ) as $mdPauseRemindersClass) {
     require_once $mdPauseRemindersLib . '/' . $mdPauseRemindersClass . '.php';
 }

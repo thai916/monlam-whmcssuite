@@ -17,7 +17,13 @@ $sortLink = function ($key) use ($url, $filter, $q, $sort, $dir) {
 $arrow = function ($key) use ($sort, $dir) {
     return $sort === $key ? ($dir === 'asc' ? ' &#9650;' : ' &#9660;') : '';
 };
+$whatsapp = isset($whatsapp) ? (string) $whatsapp : 'absent';
 ?>
+<?php if ($whatsapp === 'error') : ?>
+    <div class="alert alert-warning"><?= $h($t('dash.whatsapp_error')) ?></div>
+<?php elseif ($whatsapp !== 'absent') : ?>
+    <p class="text-muted small"><?= $h($t('dash.whatsapp_ok')) ?></p>
+<?php endif; ?>
 <div class="row md-pr-cards">
     <div class="col-sm-3"><div class="well well-sm text-center">
         <div class="md-pr-big"><?= (int) $summary['paused'] ?></div><?= $h($t('dash.paused_invoices')) ?>

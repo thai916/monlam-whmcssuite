@@ -53,6 +53,7 @@ features/pause_reminders/lib/Schema.php
 features/pause_reminders/lib/StoreInterface.php
 features/pause_reminders/lib/Support.php
 features/pause_reminders/lib/View.php
+features/pause_reminders/lib/WhatsAppBridge.php
 features/pause_reminders/lib/WhmcsGateway.php
 features/pause_reminders/lib/bootstrap.php
 features/pause_reminders/lib/index.php
@@ -64,6 +65,9 @@ features/pause_reminders/templates/index.php
 features/pause_reminders/templates/invoice.php
 features/pause_reminders/templates/layout.php
 features/pause_reminders/templates/resume.php
+features/pause_reminders/whatsapp/.htaccess
+features/pause_reminders/whatsapp/MonlamLateInvoiceNotifications.php
+features/pause_reminders/whatsapp/index.php
 features/quick_pay/.htaccess
 features/quick_pay/index.php
 features/quick_pay/lib/.htaccess

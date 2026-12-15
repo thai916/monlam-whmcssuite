@@ -298,7 +298,11 @@ final class AdminController
         $rows = Support::sortRows($rows, $sort, $dir);
         $pageData = Support::paginate($rows, $page, self::PER_PAGE);
 
+        // Keep the pause-aware WhatsApp notifications installed in the WhatsApp addon (no-op when it is absent).
+        $whatsapp = class_exists(__NAMESPACE__ . '\\WhatsAppBridge', false) ? WhatsAppBridge::sync() : 'absent';
+
         return View::render('dashboard', array(
+            'whatsapp' => $whatsapp,
             'summary' => $summary,
             'rows' => $pageData['rows'],
             'pagination' => $pageData,

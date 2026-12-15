@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.5] - Development Preview
+
+Unit-tested, and checked against the WhatsApp addon's own classes; not yet run in a WHMCS install with that addon.
+
+### Added
+- WhatsApp: overdue reminders now respect paused invoices. The LinkNacional "WhatsApp & Chatwoot" addon (`lknhooknotification`) sends its "Invoice6DaysLate" and "Invoice15DaysLate" WhatsApp messages without knowing about Pause Reminders, and it has no setting or hook to change that.
+  - The suite ships two replacement notifications, **MonlamInvoice6DaysLate** and **MonlamInvoice15DaysLate**. They pick the same invoices as the built-in ones but skip invoices whose reminders are paused. Each skipped invoice shows as "Payment reminder suppressed" (WhatsApp) in the invoice history.
+  - When the WhatsApp addon is installed, the suite copies `features/pause_reminders/whatsapp/MonlamLateInvoiceNotifications.php` into `modules/addons/lknhooknotification/src/Notifications/Custom/`. This happens when you open the Pause Reminders dashboard, and again on the daily cron (so it comes back after an addon update). Nothing happens if the addon is not installed.
+  - Extra template parameters: `invoice_url` (client-area invoice page) and `md_payment_url` (the Quick Pay guest payment link, the same one used in emails).
+  - In the WhatsApp addon, set up templates for the two Monlam notifications and leave the built-in Invoice6DaysLate and Invoice15DaysLate off.
+
 ## [0.3.4] - Development Preview
 
 Unit-tested only; the return page and webhook status have not yet run against Razorpay.

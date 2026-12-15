@@ -74,6 +74,11 @@ final class HookHandlers
         } catch (\Throwable $e) {
             self::fail('daily reconciliation', $e);
         }
+        try {
+            WhatsAppBridge::sync();
+        } catch (\Throwable $e) {
+            self::fail('WhatsApp notification sync', $e);
+        }
     }
 
     /**
