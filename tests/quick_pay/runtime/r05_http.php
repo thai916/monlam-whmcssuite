@@ -6,13 +6,13 @@
  */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\QuickPay\Security;
-use MdBillingSuite\QuickPay\Services;
-use MdBillingSuite\QuickPay\Settings;
-use MdBillingSuite\QuickPay\TokenService;
+use MonlamWhmcsSuite\QuickPay\Security;
+use MonlamWhmcsSuite\QuickPay\Services;
+use MonlamWhmcsSuite\QuickPay\Settings;
+use MonlamWhmcsSuite\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
@@ -81,7 +81,7 @@ file_put_contents($state, '');
 $setCfg = fn(array $c) => file_put_contents($cfgFile, json_encode(array_merge(['env' => 'live', 'active' => true, 'state' => $state, 'unreachable' => 0], $c)));
 $setCfg([]);
 $srv = startServer(8191, __DIR__ . '/http_router.php', ['MDQP_ROUTER_CFG' => $cfgFile, 'MDQP_WHMCS_ROOT' => MDQP_WHMCS_ROOT]);
-$base = 'http://127.0.0.1:8191/modules/addons/mdbillingsuite_whmcs';
+$base = 'http://127.0.0.1:8191/modules/addons/monlam_whmcssuite';
 
 Sc::fresh();
 Sc::$rzp->stateFile = $state;           // the parent shares the mocked Razorpay with the server
@@ -155,7 +155,7 @@ t('POST without a CSRF value is refused and creates nothing', function () use ($
     eq(0, $linkCount($inv));
 });
 t('POST with a forged / foreign / expired CSRF value is refused', function () use ($url, $tok, $inv, $linkCount, $csrfFrom) {
-    $secret = MdBillingSuite\QuickPay\Secrets::get('token_secret');
+    $secret = MonlamWhmcsSuite\QuickPay\Secrets::get('token_secret');
     $hash = Security::tokenHash($tok);
     $cases = [
         'garbage' => 'abc.def',
@@ -216,18 +216,18 @@ t('invalid token -> 404 with a generic message', function () use ($base) {
 t('revoked token looks exactly like an invalid one (no oracle)', function () {
     $i = Sc::invoice('60.00');
     $tok = TokenService::tokenFor($i, Sc::$clientId);
-    $ok = http('GET', 'http://127.0.0.1:8191/modules/addons/mdbillingsuite_whmcs/pay.php?token=' . rawurlencode($tok));
+    $ok = http('GET', 'http://127.0.0.1:8191/modules/addons/monlam_whmcssuite/pay.php?token=' . rawurlencode($tok));
     eq(200, $ok['status']);
     TokenService::revoke($i);
-    $r = http('GET', 'http://127.0.0.1:8191/modules/addons/mdbillingsuite_whmcs/pay.php?token=' . rawurlencode($tok));
-    $bad = http('GET', 'http://127.0.0.1:8191/modules/addons/mdbillingsuite_whmcs/pay.php?token=' . str_repeat('x', 43));
+    $r = http('GET', 'http://127.0.0.1:8191/modules/addons/monlam_whmcssuite/pay.php?token=' . rawurlencode($tok));
+    $bad = http('GET', 'http://127.0.0.1:8191/modules/addons/monlam_whmcssuite/pay.php?token=' . str_repeat('x', 43));
     eq(404, $r['status']);
     eq($bad['body'], $r['body'], 'same body');
 });
 t('paid invoice -> the exact required message (GET and POST)', function () use ($csrfFrom) {
     $i = Sc::invoice('70.00');
     $tok = TokenService::tokenFor($i, Sc::$clientId);
-    $u = 'http://127.0.0.1:8191/modules/addons/mdbillingsuite_whmcs/pay.php?token=' . rawurlencode($tok);
+    $u = 'http://127.0.0.1:8191/modules/addons/monlam_whmcssuite/pay.php?token=' . rawurlencode($tok);
     $csrf = $csrfFrom(http('GET', $u)['body']);
     localAPI('AddInvoicePayment', ['invoiceid' => $i, 'transid' => 'MDQP-PAIDHTTP-' . $i, 'gateway' => 'banktransfer', 'date' => date('Y-m-d H:i:s')]);
     foreach ([http('GET', $u), http('POST', $u, ['form' => ['token' => $tok, 'csrf' => $csrf]])] as $r) {
@@ -238,7 +238,7 @@ t('paid invoice -> the exact required message (GET and POST)', function () use (
 });
 t('cancelled / other gateway / non-INR invoices get a generic message and leak nothing', function () {
     $mk = function ($inv, $client = null) {
-        return 'http://127.0.0.1:8191/modules/addons/mdbillingsuite_whmcs/pay.php?token=' . rawurlencode(TokenService::tokenFor($inv, $client ?? Sc::$clientId));
+        return 'http://127.0.0.1:8191/modules/addons/monlam_whmcssuite/pay.php?token=' . rawurlencode(TokenService::tokenFor($inv, $client ?? Sc::$clientId));
     };
     $canc = Sc::invoice('88.00');
     $bank = Sc::invoice('88.00', 'banktransfer');
@@ -268,7 +268,7 @@ t('module disabled / gateway unavailable -> 503, not a crash', function () use (
 t('Razorpay timing out during POST -> 503 with Retry-After, no second link', function () use ($setCfg, $csrfFrom) {
     $i = Sc::invoice('91.00');
     $tok = TokenService::tokenFor($i, Sc::$clientId);
-    $u = 'http://127.0.0.1:8191/modules/addons/mdbillingsuite_whmcs/pay.php?token=' . rawurlencode($tok);
+    $u = 'http://127.0.0.1:8191/modules/addons/monlam_whmcssuite/pay.php?token=' . rawurlencode($tok);
     $csrf = $csrfFrom(http('GET', $u)['body']);
     $setCfg(['unreachable' => 50]);
     $r = http('POST', $u, ['form' => ['token' => $tok, 'csrf' => $csrf]]);
@@ -294,7 +294,7 @@ $resetHits();
 t('repeated link creation per token is throttled', function () use ($csrfFrom) {
     $i = Sc::invoice('92.00');
     $tok = TokenService::tokenFor($i, Sc::$clientId);
-    $u = 'http://127.0.0.1:8191/modules/addons/mdbillingsuite_whmcs/pay.php?token=' . rawurlencode($tok);
+    $u = 'http://127.0.0.1:8191/modules/addons/monlam_whmcssuite/pay.php?token=' . rawurlencode($tok);
     $csrf = $csrfFrom(http('GET', $u)['body']);
     $codes = [];
     for ($n = 0; $n < 13; $n++) {
@@ -312,7 +312,7 @@ $i = Sc::invoice('120.00');
 Sc::$rzp->persist();
 $wPid = Sc::$rzp->pay($wLink->rzp_link_id);
 $body = Sc::$rzp->webhookBody('payment_link.paid', $wLink->rzp_link_id, $wPid);
-$secret = MdBillingSuite\QuickPay\Secrets::get('webhook_secret');
+$secret = MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret');
 $sign = fn(string $b) => hash_hmac('sha256', $b, $secret);
 $hook = "$base/webhook.php";
 t('GET -> 405', fn() => eq(405, http('GET', $hook)['status']));
@@ -362,7 +362,7 @@ stopServer($srv);
 // ---------------------------------------------------------------------------------------------
 group('Production-like instance: shipped endpoints, NO test doubles (amendment C)');
 $prod = startServer(8192, null, ['MDQP_WHMCS_ROOT' => MDQP_WHMCS_ROOT]);
-$pbase = 'http://127.0.0.1:8192/modules/addons/mdbillingsuite_whmcs';
+$pbase = 'http://127.0.0.1:8192/modules/addons/monlam_whmcssuite';
 $resetHits();
 $pi = Sc::invoice('210.00');
 $ptok = TokenService::tokenFor($pi, Sc::$clientId);
@@ -376,7 +376,7 @@ t('a webhook for one of our links is NOT processed with mocked data: 503, no led
     Capsule::table('mod_md_quickpay_links')->insert(['invoice_id' => $pi, 'client_id' => Sc::$clientId, 'rzp_link_id' => $linkRid, 'rzp_order_id' => 'order_PRODCHECK1',
         'reference_id' => 'prodcheck_1', 'short_url' => 'https://rzp.io/rzp/x', 'amount_paise' => 21000, 'currency' => 'INR', 'env' => 'live', 'status' => 'created', 'active' => 1]);
     $b = json_encode(['event' => 'payment_link.paid', 'payload' => ['payment_link' => ['entity' => ['id' => $linkRid, 'status' => 'paid']], 'payment' => ['entity' => ['id' => 'pay_PRODCHECK0001', 'amount' => 21000, 'status' => 'captured']]]]);
-    $sig = hash_hmac('sha256', $b, MdBillingSuite\QuickPay\Secrets::get('webhook_secret'));
+    $sig = hash_hmac('sha256', $b, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
     $r = http('POST', "$pbase/webhook.php", ['body' => $b, 'headers' => ['X-Razorpay-Signature: ' . $sig]]);
     eq(503, $r['status']);
     eq('gateway_unavailable', json_decode($r['body'], true)['status']);
@@ -393,11 +393,11 @@ t('the test seam is closed in a normal process: Services::override() throws with
     $out = stream_get_contents($pipes[1]);
     proc_close($p);
     ok(strpos($out, 'BLOCKED') !== false && strpos($out, 'ACCEPTED') === false, $out);
-    ok(strpos($out, 'MdBillingSuite\QuickPay\\WhmcsGatewayConfig') !== false, 'production gateway adapter in use');
-    ok(strpos($out, 'MdBillingSuite\QuickPay\\CurlTransport') !== false, 'production transport in use');
+    ok(strpos($out, 'MonlamWhmcsSuite\QuickPay\\WhmcsGatewayConfig') !== false, 'production gateway adapter in use');
+    ok(strpos($out, 'MonlamWhmcsSuite\QuickPay\\CurlTransport') !== false, 'production transport in use');
 });
 t('the distributable tree contains no mock/test files', function () {
-    $dir = dirname(__DIR__, 3) . '/modules/addons/mdbillingsuite_whmcs';
+    $dir = dirname(__DIR__, 3) . '/modules/addons/monlam_whmcssuite';
     $bad = [];
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
     foreach ($it as $f) {
@@ -415,6 +415,6 @@ Sc::fresh();
 Fixtures::resetModuleData();
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();

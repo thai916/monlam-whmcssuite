@@ -2,15 +2,15 @@
 /** WHMCS RUNTIME (combined): feature independence, shared hooks, failure isolation, legacy-ownership guard. */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\Core\Features;
-use MdBillingSuite\Core\Kv;
-use MdBillingSuite\Core\Legacy;
-use MdBillingSuite\Core\Hooks;
-use MdBillingSuite\PauseReminders\Container;
-use MdBillingSuite\QuickPay\Services;
+use MonlamWhmcsSuite\Core\Features;
+use MonlamWhmcsSuite\Core\Kv;
+use MonlamWhmcsSuite\Core\Legacy;
+use MonlamWhmcsSuite\Core\Hooks;
+use MonlamWhmcsSuite\PauseReminders\Container;
+use MonlamWhmcsSuite\QuickPay\Services;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Suite not activated before boot\n");
     exit(2);
 }
@@ -26,10 +26,10 @@ $setup = function (string $pr = 'enabled', string $qp = 'enabled') {
     Kv::set('state:quick_pay', $qp);
     Features::reset();
     Legacy::flush();
-    \MdBillingSuite\PauseReminders\Support::setNewOperationsAllowed($pr === 'enabled');
+    \MonlamWhmcsSuite\PauseReminders\Support::setNewOperationsAllowed($pr === 'enabled');
     Features::load('pause_reminders');
     Features::load('quick_pay');
-    \MdBillingSuite\PauseReminders\Support::setNewOperationsAllowed($pr === 'enabled');
+    \MonlamWhmcsSuite\PauseReminders\Support::setNewOperationsAllowed($pr === 'enabled');
 };
 $email = function (string $tpl, int $relid): array {
     $out = [];
@@ -68,7 +68,7 @@ t('an aborted reminder skips Quick Pay work entirely (no URL computed for an ema
     ok(!empty($r['abortsend']) && !isset($r['md_payment_url']));
 });
 t('each WHMCS hook is registered exactly once by the suite (no duplicate processing)', function () {
-    $src = file_get_contents(MDBS_WHMCS_ROOT . '/modules/addons/mdbillingsuite_whmcs/hooks.php');
+    $src = file_get_contents(MDBS_WHMCS_ROOT . '/modules/addons/monlam_whmcssuite/hooks.php');
     preg_match_all("/add_hook\('([A-Za-z]+)'/", $src, $m);
     eq(count($m[1]), count(array_unique($m[1])), 'duplicate registration in hooks.php');
     foreach (['EmailPreSend', 'EmailTplMergeFields', 'InvoicePaid', 'InvoiceCancelled', 'InvoiceChangeGateway', 'UpdateInvoiceTotal', 'DailyCronJob', 'AfterCronJob', 'AdminInvoicesControlsOutput'] as $h) {
@@ -261,11 +261,11 @@ t('an ACTIVE un-retired legacy addon blocks the feature: hooks, enabling, endpoi
         ok(!Features::active('quick_pay'));
         [$ok] = Features::setState('quick_pay', 'enabled');
         ok(!$ok, 'cannot be enabled while the legacy addon owns it');
-        $act = MdBillingSuite\Core\Lifecycle::activate();
+        $act = MonlamWhmcsSuite\Core\Lifecycle::activate();
         eq('error', $act['status']);
         ok(strpos($act['description'], 'md_quickpay') !== false);
-        ok(!\MdBillingSuite\QuickPay\Settings::enabled());
-        $cron = MdBillingSuite\Core\Features::run('quick_pay', fn() => 'ran', 'skipped');
+        ok(!\MonlamWhmcsSuite\QuickPay\Settings::enabled());
+        $cron = MonlamWhmcsSuite\Core\Features::run('quick_pay', fn() => 'ran', 'skipped');
         eq('skipped', $cron);
     } finally {
         $legacyRow(false);
@@ -291,12 +291,12 @@ t('a stale cron heartbeat with open obligations is reported; a fresh one is not'
     Sc::liveLink($inv);
     Kv::set('heartbeat', date('Y-m-d H:i:s', time() - 40 * 3600));
     // (render() itself needs a logged-in role; the overview builder is exercised directly)
-    $m = new ReflectionMethod(MdBillingSuite\Core\AdminRouter::class, 'overview');
+    $m = new ReflectionMethod(MonlamWhmcsSuite\Core\AdminRouter::class, 'overview');
     $m->setAccessible(true);
-    $stale = (string) $m->invoke(null, 'addonmodules.php?module=mdbillingsuite_whmcs');
+    $stale = (string) $m->invoke(null, 'addonmodules.php?module=monlam_whmcssuite');
     ok(strpos($stale, 'daily cron has not run') !== false, 'stale heartbeat warning');
     Kv::set('heartbeat', date('Y-m-d H:i:s'));
-    $fresh = (string) $m->invoke(null, 'addonmodules.php?module=mdbillingsuite_whmcs');
+    $fresh = (string) $m->invoke(null, 'addonmodules.php?module=monlam_whmcssuite');
     ok(strpos($fresh, 'daily cron has not run') === false);
     ok(strpos($fresh, '>1<') !== false || strpos($fresh, '1</td>') !== false, 'live link counted');
 });
@@ -319,7 +319,7 @@ t('suite deactivation is refused with a live link and leaves the addon active; P
     Capsule::table('tblinvoiceitems')->where('invoiceid', $inv)->update(['type' => 'Hosting', 'relid' => $svc]);
     ok($pause($inv, true, [$svc])['ok']);
     Sc::liveLink($inv);
-    $res = MdBillingSuite\Core\Lifecycle::deactivate();
+    $res = MonlamWhmcsSuite\Core\Lifecycle::deactivate();
     eq('error', $res['status']);
     eq(1, (int) Fx::svc($svc)['overideautosuspend'], 'nothing was restored by a refused deactivation');
 });

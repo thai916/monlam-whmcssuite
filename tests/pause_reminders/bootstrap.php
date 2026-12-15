@@ -18,7 +18,7 @@ if (!defined('WHMCS')) {
     define('WHMCS', true);
 }
 
-define('MD_MODULE_DIR', dirname(__DIR__, 2) . '/modules/addons/mdbillingsuite_whmcs/features/pause_reminders');
+define('MD_MODULE_DIR', dirname(__DIR__, 2) . '/modules/addons/monlam_whmcssuite/features/pause_reminders');
 
 foreach (array(
     'Support', 'Lang', 'StoreInterface', 'GatewayInterface', 'AuditLogger',

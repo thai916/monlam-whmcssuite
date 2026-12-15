@@ -2,7 +2,7 @@
 /** WHMCS RUNTIME: concurrent hosting-protection operations from several real PHP processes. */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\PauseReminders\Container;
+use MonlamWhmcsSuite\PauseReminders\Container;
 use WHMCS\Database\Capsule;
 
 Fx::purge();

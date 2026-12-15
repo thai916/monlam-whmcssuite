@@ -6,22 +6,22 @@
  */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\QuickPay\AdminUi;
-use MdBillingSuite\QuickPay\Cron;
-use MdBillingSuite\QuickPay\LinkService;
-use MdBillingSuite\QuickPay\PaymentProcessor;
-use MdBillingSuite\QuickPay\Secrets;
-use MdBillingSuite\QuickPay\Services;
-use MdBillingSuite\QuickPay\Settings;
-use MdBillingSuite\QuickPay\TokenService;
+use MonlamWhmcsSuite\QuickPay\AdminUi;
+use MonlamWhmcsSuite\QuickPay\Cron;
+use MonlamWhmcsSuite\QuickPay\LinkService;
+use MonlamWhmcsSuite\QuickPay\PaymentProcessor;
+use MonlamWhmcsSuite\QuickPay\Secrets;
+use MonlamWhmcsSuite\QuickPay\Services;
+use MonlamWhmcsSuite\QuickPay\Settings;
+use MonlamWhmcsSuite\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
 
-require_once MDQP_WHMCS_ROOT . '/modules/addons/mdbillingsuite_whmcs/mdbillingsuite_whmcs.php'; // lifecycle functions
+require_once MDQP_WHMCS_ROOT . '/modules/addons/monlam_whmcssuite/monlam_whmcssuite.php'; // lifecycle functions
 
 $realAdmin = (int) Capsule::table('tbladmins')->where('disabled', 0)->orderBy('id')->value('id');
 $login = function (int $id) {
@@ -34,14 +34,14 @@ $post = function (string $action, array $fields = [], bool $withToken = true) {
         $_POST['token'] = generate_token('plain');
     }
     $_REQUEST = $_POST;
-    return AdminUi::render(['modulelink' => 'addonmodules.php?module=mdbillingsuite_whmcs&feature=quick_pay']);
+    return AdminUi::render(['modulelink' => 'addonmodules.php?module=monlam_whmcssuite&feature=quick_pay']);
 };
 $get = function (array $query = []) {
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $_POST = [];
     $_GET = $query;
     $_REQUEST = $query;
-    return AdminUi::render(['modulelink' => 'addonmodules.php?module=mdbillingsuite_whmcs&feature=quick_pay']);
+    return AdminUi::render(['modulelink' => 'addonmodules.php?module=monlam_whmcssuite&feature=quick_pay']);
 };
 
 Sc::fresh();
@@ -220,7 +220,7 @@ group('Per-invoice URL management');
 t('invoice panel shows the permanent URL; Revoke kills it; Issue new URL replaces it', function () use ($get, $post) {
     $inv = Sc::invoice('100.00');
     $html = $get(['invoice' => (string) $inv]);
-    ok(preg_match('~value="(http://whmcs8\.test/modules/addons/mdbillingsuite_whmcs/pay\.php\?token=[A-Za-z0-9_-]{43})"~', $html, $m) === 1, 'URL displayed');
+    ok(preg_match('~value="(http://whmcs8\.test/modules/addons/monlam_whmcssuite/pay\.php\?token=[A-Za-z0-9_-]{43})"~', $html, $m) === 1, 'URL displayed');
     $tok = substr($m[1], strpos($m[1], 'token=') + 6);
     ok(TokenService::resolve($tok) !== null);
     $out = $post('revoke_token', ['invoice' => (string) $inv]);
@@ -246,14 +246,14 @@ t('"cancel all live links" cancels them at Razorpay, leaves none live, then deac
         [$l] = Sc::liveLink($inv);
         $links[] = $l;
     }
-    $blocked = mdbillingsuite_whmcs_deactivate();
+    $blocked = monlam_whmcssuite_deactivate();
     eq('error', $blocked['status'], 'cannot deactivate with live links');
     $post('queue_cancel_all');
     foreach ($links as $l) {
         eq('cancelled', Sc::$rzp->links[$l->rzp_link_id]['status']);
     }
     eq(0, Capsule::table('mod_md_quickpay_links')->whereIn('status', LinkService::NON_TERMINAL)->count());
-    $ok = mdbillingsuite_whmcs_deactivate();
+    $ok = monlam_whmcssuite_deactivate();
     eq('success', $ok['status'], json_encode($ok));
 });
 t('disabling new links does not stop reconciliation (cron still books a payment on an existing link)', function () {
@@ -291,8 +291,8 @@ t('shows the copyable permanent URL for an eligible invoice (dispatched by WHMCS
     $inv = Sc::invoice('100.00');
     $before = Sc::apiCalls();
     $html = $hookHtml($inv);
-    ok(preg_match('~value="(http://whmcs8\.test/modules/addons/mdbillingsuite_whmcs/pay\.php\?token=[A-Za-z0-9_-]{43})"~', $html, $m) === 1, $html);
-    ok(strpos($html, 'Copy') !== false && strpos($html, 'addonmodules.php?module=mdbillingsuite_whmcs&amp;feature=quick_pay&amp;invoice=' . $inv) !== false);
+    ok(preg_match('~value="(http://whmcs8\.test/modules/addons/monlam_whmcssuite/pay\.php\?token=[A-Za-z0-9_-]{43})"~', $html, $m) === 1, $html);
+    ok(strpos($html, 'Copy') !== false && strpos($html, 'addonmodules.php?module=monlam_whmcssuite&amp;feature=quick_pay&amp;invoice=' . $inv) !== false);
     eq($before, Sc::apiCalls());
 });
 t('explains why there is no URL for paid / other-gateway / disabled / revoked', function () use ($hookHtml) {
@@ -323,6 +323,6 @@ Sc::fresh();
 Fixtures::resetModuleData();
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();

@@ -5,17 +5,17 @@
  */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\QuickPay\Secrets;
-use MdBillingSuite\QuickPay\Settings;
-use MdBillingSuite\QuickPay\TokenService;
+use MonlamWhmcsSuite\QuickPay\Secrets;
+use MonlamWhmcsSuite\QuickPay\Settings;
+use MonlamWhmcsSuite\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
 
-$mod = MDQP_WHMCS_ROOT . '/modules/addons/mdbillingsuite_whmcs';
+$mod = MDQP_WHMCS_ROOT . '/modules/addons/monlam_whmcssuite';
 // same volume as WHMCS: renaming a directory across drives is not supported on Windows
 $bak = dirname(MDQP_WHMCS_ROOT) . DIRECTORY_SEPARATOR . 'mdqp_rollback_backup';
 $proc = function (string $script): string {
@@ -76,12 +76,12 @@ t('restoring the files and re-activating keeps the same secrets and the same per
 if ($removed && is_dir($bak) && !is_dir($mod)) { // never leave the local install without its module
     rename($bak, $mod);
 }
-if (is_dir($mod) && \WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (is_dir($mod) && \WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     Fixtures::activateAddon();                    // always leave the addon activated, as found
 }
 Fixtures::resetModuleData();
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();

@@ -117,8 +117,8 @@ class SchemaConsistencyTest extends TestCase
     {
         require_once MD_MODULE_DIR . '/lib/Schema.php';
         require_once MD_MODULE_DIR . '/lib/CapsuleStore.php';
-        $interface = new ReflectionClass('MdBillingSuite\\PauseReminders\\StoreInterface');
-        foreach (array('ArrayStore', 'MdBillingSuite\\PauseReminders\\CapsuleStore') as $class) {
+        $interface = new ReflectionClass('MonlamWhmcsSuite\\PauseReminders\\StoreInterface');
+        foreach (array('ArrayStore', 'MonlamWhmcsSuite\\PauseReminders\\CapsuleStore') as $class) {
             $reflection = new ReflectionClass($class);
             foreach ($interface->getMethods() as $method) {
                 $this->assertTrue($reflection->hasMethod($method->getName()), $class . '::' . $method->getName());
@@ -135,8 +135,8 @@ class SchemaConsistencyTest extends TestCase
     public function testGatewayInterfaceIsFullyImplementedByBothGateways()
     {
         require_once MD_MODULE_DIR . '/lib/WhmcsGateway.php';
-        $interface = new ReflectionClass('MdBillingSuite\\PauseReminders\\GatewayInterface');
-        foreach (array('FakeGateway', 'MdBillingSuite\\PauseReminders\\WhmcsGateway') as $class) {
+        $interface = new ReflectionClass('MonlamWhmcsSuite\\PauseReminders\\GatewayInterface');
+        foreach (array('FakeGateway', 'MonlamWhmcsSuite\\PauseReminders\\WhmcsGateway') as $class) {
             $reflection = new ReflectionClass($class);
             foreach ($interface->getMethods() as $method) {
                 $this->assertTrue($reflection->hasMethod($method->getName()), $class . '::' . $method->getName());

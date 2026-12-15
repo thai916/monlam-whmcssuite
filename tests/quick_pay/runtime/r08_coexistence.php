@@ -9,10 +9,10 @@
  */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\QuickPay\Services;
+use MonlamWhmcsSuite\QuickPay\Services;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
@@ -48,7 +48,7 @@ $official = function (array $data, ?callable $txExists = null, ?callable $invoic
 
 Fixtures::purgeTestClients();
 Sc::fresh();
-$sign = fn(string $body) => hash_hmac('sha256', $body, (string) MdBillingSuite\QuickPay\Secrets::get('webhook_secret'));
+$sign = fn(string $body) => hash_hmac('sha256', $body, (string) MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
 
 group('1. Quick Pay never creates the key the official webhook relies on');
 t('Razorpay notes of a Quick Pay link contain md_qp_invoice_id and NEVER whmcs_order_id', function () {

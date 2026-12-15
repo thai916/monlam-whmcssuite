@@ -2,8 +2,8 @@
 /**
  * LOCAL cutover helper (dev tool, not packaged). Boots the local WHMCS in CLI and performs ONE step:
  *   php tools/local-cutover.php verify-legacy      - read-only: obligations of the standalone addons
- *   php tools/local-cutover.php deactivate-legacy [module] - emulates admin "Deactivate" for md_quickpay (default), pause_reminders or the pre-release id md_billing_suite (honours its refusal)
- *   php tools/local-cutover.php activate-suite     - emulates admin "Activate" for mdbillingsuite_whmcs
+ *   php tools/local-cutover.php deactivate-legacy [module] - emulates admin "Deactivate" for md_quickpay (default), pause_reminders, the pre-release id md_billing_suite or the former id mdbillingsuite_whmcs (honours its refusal)
+ *   php tools/local-cutover.php activate-suite     - emulates admin "Activate" for monlam_whmcssuite
  * Admin activation through the real WHMCS UI is exercised separately (tests/ui).
  */
 $step = $argv[1] ?? '';
@@ -25,8 +25,8 @@ if ($step === 'verify-legacy') {
     out('registered addons: ' . implode(',', Capsule::table('tbladdonmodules')->distinct()->pluck('module')->all()));
     exit(0);
 }
-$module = $step === 'deactivate-legacy' ? ($argv[2] ?? 'md_quickpay') : 'mdbillingsuite_whmcs';
-if (!in_array($module, ['md_quickpay', 'pause_reminders', 'md_billing_suite', 'mdbillingsuite_whmcs'], true)) {
+$module = $step === 'deactivate-legacy' ? ($argv[2] ?? 'md_quickpay') : 'monlam_whmcssuite';
+if (!in_array($module, ['md_quickpay', 'pause_reminders', 'md_billing_suite', 'mdbillingsuite_whmcs', 'monlam_whmcssuite'], true)) {
     exit(64);
 }
 $a = new \WHMCS\Module\Addon();

@@ -1,4 +1,4 @@
-# MD Billing Suite for WHMCS
+# Monlam WHMCS Suite
 
 **Invoice, Payment & Billing Automation for WHMCS** — developed by **Yak Brains** for Monlam Designs · AGPL-3.0-only · free and open source
 
@@ -14,7 +14,7 @@
 > Use an isolated staging installation only.
 
 ## Overview
-One WHMCS addon (`mdbillingsuite_whmcs`) containing two independently managed internal features:
+One WHMCS addon (`monlam_whmcssuite`) containing two independently managed internal features:
 
 | Feature | Purpose |
 |---|---|
@@ -44,19 +44,19 @@ It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Qui
 | Razorpay | mocked API only; official `razorpay-whmcs` module required for Quick Pay but **never run alongside** |
 
 ## Installation
-1. Download `mdbillingsuite_whmcs-0.1.0-development-preview.zip` and its `.sha256` from the [GitHub release](../../releases) and verify the checksum.
-2. Extract into the WHMCS root so you get **`modules/addons/mdbillingsuite_whmcs/`** (main file `mdbillingsuite_whmcs.php`).
-3. *Setup ▸ Addon Modules ▸ MD Billing Suite for WHMCS ▸ Activate*. Tables are created and both features start **disabled**.
+1. Build the package with `php tools/build.php` (writes `monlam-whmcssuite<version>.zip`, e.g. `monlam-whmcssuite0.3.zip`, plus a checksummed copy in `dist/`). The older v0.1.0 package (identifier `mdbillingsuite_whmcs`) is on the [GitHub releases](../../releases) page; upgrading from it is described in [`docs/MIGRATION.md`](modules/addons/monlam_whmcssuite/docs/MIGRATION.md).
+2. Extract into the WHMCS root so you get **`modules/addons/monlam_whmcssuite/`** (main file `monlam_whmcssuite.php`).
+3. *Setup ▸ Addon Modules ▸ Monlam WHMCS Suite ▸ Activate*. Tables are created and both features start **disabled**.
 4. Under **Access Control** grant your administrator roles access. Roles need the WHMCS permissions *Manage Invoice* and *Configure Addon Modules* for state changes.
-5. Make sure the WHMCS cron runs. Details: [`docs/INSTALLATION.md`](modules/addons/mdbillingsuite_whmcs/docs/INSTALLATION.md).
+5. Make sure the WHMCS cron runs. Details: [`docs/INSTALLATION.md`](modules/addons/monlam_whmcssuite/docs/INSTALLATION.md).
 
 ## Configuration
-*Addons ▸ MD Billing Suite for WHMCS ▸ Settings* switches each feature independently. Addon fields (Setup ▸ Addon Modules ▸ Configure): hosting protection on/off, extra reminder templates, long-pause indicator, Razorpay link validity, allow test keys, apply test payments (staging only), visitor-IP source, allow `http://` (development only).
+*Addons ▸ Monlam WHMCS Suite ▸ Settings* switches each feature independently. Addon fields (Setup ▸ Addon Modules ▸ Configure): hosting protection on/off, extra reminder templates, long-pause indicator, Razorpay link validity, allow test keys, apply test payments (staging only), visitor-IP source, allow `http://` (development only).
 
 ## Quick Pay setup
 1. Install, activate and configure the **official Razorpay gateway** (Quick Pay reuses its key id/secret; they are never stored or modified by this addon).
-2. In *Addons ▸ MD Billing Suite for WHMCS ▸ Quick Pay* copy the **webhook URL** and reveal the **separate webhook-signing secret** (not the official module's secret).
-3. In Razorpay create a **new webhook**: URL `https://<your-whmcs>/modules/addons/mdbillingsuite_whmcs/webhook.php`, that secret, events **`payment_link.paid`, `payment_link.cancelled`, `payment_link.expired`**. Payment page: `…/modules/addons/mdbillingsuite_whmcs/pay.php?token=…` (URLs are built from your WHMCS System URL; HTTPS required).
+2. In *Addons ▸ Monlam WHMCS Suite ▸ Quick Pay* copy the **webhook URL** and reveal the **separate webhook-signing secret** (not the official module's secret).
+3. In Razorpay create a **new webhook**: URL `https://<your-whmcs>/modules/addons/monlam_whmcssuite/webhook.php`, that secret, events **`payment_link.paid`, `payment_link.cancelled`, `payment_link.expired`**. Payment page: `…/modules/addons/monlam_whmcssuite/pay.php?token=…` (URLs are built from your WHMCS System URL; HTTPS required).
 4. Add the button to your invoice email templates (nothing is edited automatically; the merge field name is unchanged):
 ```smarty
 {if $md_payment_url}
@@ -67,21 +67,21 @@ It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Qui
 </p>
 {/if}
 ```
-5. Set Quick Pay to **enabled**. Validate in Razorpay **test mode** on staging first (allow test keys + apply test payments, staging only) — see the pre-production checklist. Reconciliation: [`docs/QUICKPAY-RECONCILIATION.md`](modules/addons/mdbillingsuite_whmcs/docs/QUICKPAY-RECONCILIATION.md).
+5. Set Quick Pay to **enabled**. Validate in Razorpay **test mode** on staging first (allow test keys + apply test payments, staging only) — see the pre-production checklist. Reconciliation: [`docs/QUICKPAY-RECONCILIATION.md`](modules/addons/monlam_whmcssuite/docs/QUICKPAY-RECONCILIATION.md).
 
 ## Pause Reminders and Hosting Protection
-Open an invoice → *MD Billing Suite for WHMCS* panel → *Configure*: tick **Pause payment reminders**, add a note, optionally **Do not suspend hosting** (needs the addon field *enable hosting protection*; only *Hosting*-type invoice items of the same client are eligible). Resume from the panel: choose a new due date and when protection is released (on a date, when fully paid, or immediately). Protection is reference-counted; the original setting is restored when the last invoice releases it. A reminder pause never expires by itself — administrators remain responsible for resuming. See [`PAUSE-REMINDERS-GUIDE.md`](modules/addons/mdbillingsuite_whmcs/docs/PAUSE-REMINDERS-GUIDE.md).
+Open an invoice → *Monlam WHMCS Suite* panel → *Configure*: tick **Pause payment reminders**, add a note, optionally **Do not suspend hosting** (needs the addon field *enable hosting protection*; only *Hosting*-type invoice items of the same client are eligible). Resume from the panel: choose a new due date and when protection is released (on a date, when fully paid, or immediately). Protection is reference-counted; the original setting is restored when the last invoice releases it. A reminder pause never expires by itself — administrators remain responsible for resuming. See [`PAUSE-REMINDERS-GUIDE.md`](modules/addons/monlam_whmcssuite/docs/PAUSE-REMINDERS-GUIDE.md).
 
 ## Security and operational safeguards
 CSRF token on every admin POST, server-side permission checks (not only hidden buttons), output escaping, signature-verified webhooks, tokens HMAC-bound to invoice/owner/seed, secrets encrypted with WHMCS and kept in their own table, per-invoice locking, ledger-first booking, failure isolation, and a build that refuses credentials, mocks and unexpected files. These are implemented safeguards verified by the project's own tests — **not** the result of an independent audit.
 
 ## Safe shutdown and rollback
-Set a feature to **draining** (no new operations; reconciliation, restoration, scheduled releases and cron recovery continue), resolve outstanding items, then **inactive**/deactivate — both are refused while obligations exist. Never drop tables. Procedures: [`SAFE-SHUTDOWN.md`](modules/addons/mdbillingsuite_whmcs/docs/SAFE-SHUTDOWN.md), [`MIGRATION.md`](modules/addons/mdbillingsuite_whmcs/docs/MIGRATION.md) (includes the `md_billing_suite` → `mdbillingsuite_whmcs` identifier change and rollback).
+Set a feature to **draining** (no new operations; reconciliation, restoration, scheduled releases and cron recovery continue), resolve outstanding items, then **inactive**/deactivate — both are refused while obligations exist. Never drop tables. Procedures: [`SAFE-SHUTDOWN.md`](modules/addons/monlam_whmcssuite/docs/SAFE-SHUTDOWN.md), [`MIGRATION.md`](modules/addons/monlam_whmcssuite/docs/MIGRATION.md) (includes the `md_billing_suite` → `monlam_whmcssuite` identifier change and rollback).
 
 ## Known limitations (production release blockers)
-Real Razorpay test-mode run · coexistence with the real official webhook (current isolation is a design-level mitigation: Quick Pay never sets the official gateway's `whmcs_order_id` note; the official `isset(invoice_id)` guard does **not** protect because Payment Link payments carry `invoice_id: null`) · WHMCS 9.1.2 · real mail delivery · real hosting server module · supported WHMCS/PHP pairing · independent security audit. Two separate captured payments for one invoice are kept for review, never booked automatically or refunded. Full list: [`KNOWN-LIMITATIONS.md`](modules/addons/mdbillingsuite_whmcs/docs/KNOWN-LIMITATIONS.md), checklist: [`PRE-PRODUCTION-CHECKLIST.md`](modules/addons/mdbillingsuite_whmcs/docs/PRE-PRODUCTION-CHECKLIST.md).
+Real Razorpay test-mode run · coexistence with the real official webhook (current isolation is a design-level mitigation: Quick Pay never sets the official gateway's `whmcs_order_id` note; the official `isset(invoice_id)` guard does **not** protect because Payment Link payments carry `invoice_id: null`) · WHMCS 9.1.2 · real mail delivery · real hosting server module · supported WHMCS/PHP pairing · independent security audit. Two separate captured payments for one invoice are kept for review, never booked automatically or refunded. Full list: [`KNOWN-LIMITATIONS.md`](modules/addons/monlam_whmcssuite/docs/KNOWN-LIMITATIONS.md), checklist: [`PRE-PRODUCTION-CHECKLIST.md`](modules/addons/monlam_whmcssuite/docs/PRE-PRODUCTION-CHECKLIST.md).
 
-## Test results (details: [`TEST-RESULTS.md`](modules/addons/mdbillingsuite_whmcs/docs/TEST-RESULTS.md))
+## Test results (details: [`TEST-RESULTS.md`](modules/addons/monlam_whmcssuite/docs/TEST-RESULTS.md))
 | Tier | Result |
 |---|---|
 | PHP syntax (123 files) | clean on 8.1.10 and 8.4.28 |
@@ -93,10 +93,10 @@ Real Razorpay test-mode run · coexistence with the real official webhook (curre
 | Real Razorpay / WHMCS 9.1.2 / production | **not performed** |
 
 ## Documentation
-[`modules/addons/mdbillingsuite_whmcs/docs/`](modules/addons/mdbillingsuite_whmcs/docs): INSTALLATION, MIGRATION, SAFE-SHUTDOWN, ARCHITECTURE, SECURITY-AUDIT (developer review, not an audit), TEST-RESULTS, KNOWN-LIMITATIONS, PRE-PRODUCTION-CHECKLIST, IMPLEMENTATION-PLAN, feature guides.
+[`modules/addons/monlam_whmcssuite/docs/`](modules/addons/monlam_whmcssuite/docs): INSTALLATION, MIGRATION, SAFE-SHUTDOWN, ARCHITECTURE, SECURITY-AUDIT (developer review, not an audit), TEST-RESULTS, KNOWN-LIMITATIONS, PRE-PRODUCTION-CHECKLIST, IMPLEMENTATION-PLAN, feature guides.
 
 ## Repository layout and development
-`modules/addons/mdbillingsuite_whmcs/` (ships) · `tests/` · `tools/` (reproducible `build.php`, manifest, deploy/retire/restore scripts). Tests need a local WHMCS with ionCube; see `tests/run-all.ps1`. Test code, doubles and fixtures are never packaged.
+`modules/addons/monlam_whmcssuite/` (ships) · `tests/` · `tools/` (reproducible `build.php`, manifest, deploy/retire/restore scripts). Tests need a local WHMCS with ionCube; see `tests/run-all.ps1`. Test code, doubles and fixtures are never packaged.
 
 ## Licence
 **AGPL-3.0-only** — see [`LICENSE`](LICENSE). Copyright © 2026 Yak Brains; original copyright notices are preserved.

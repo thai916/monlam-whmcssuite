@@ -1,0 +1,14 @@
+#!/bin/sh
+# Rebuilds monlam-whmcssuite<version>.zip in the repository root after every commit (overwrites the previous zip).
+# Enable once per clone:  git config core.hooksPath tools/hooks
+# Uses $MONLAM_PHP, else Laragon's PHP 8.4, else php on PATH (needs the zip extension).
+root=$(git rev-parse --show-toplevel)
+php=${MONLAM_PHP:-}
+if [ -z "$php" ]; then
+  for c in /d/laragon/bin/php/php-8.4*/php.exe /d/Laragon/bin/php/php-8.4*/php.exe; do [ -x "$c" ] && php=$c; done
+fi
+[ -z "$php" ] && php=php
+"$php" "$root/tools/build.php" >/dev/null 2>"$root/dist-build-error.log" && rm -f "$root/dist-build-error.log" \
+  && for z in "$root"/monlam-whmcssuite*.zip; do echo "post-commit: rebuilt ${z##*/}"; done \
+  || echo "post-commit: zip build FAILED, see dist-build-error.log"
+exit 0

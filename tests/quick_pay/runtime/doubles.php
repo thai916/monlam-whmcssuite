@@ -6,10 +6,10 @@
  * MockRazorpay       - stateful in-memory Razorpay API (payment links, payments, orders).
  */
 
-use MdBillingSuite\QuickPay\Credentials;
-use MdBillingSuite\QuickPay\GatewayConfig;
-use MdBillingSuite\QuickPay\Transport;
-use MdBillingSuite\QuickPay\TransportResult;
+use MonlamWhmcsSuite\QuickPay\Credentials;
+use MonlamWhmcsSuite\QuickPay\GatewayConfig;
+use MonlamWhmcsSuite\QuickPay\Transport;
+use MonlamWhmcsSuite\QuickPay\TransportResult;
 
 final class MockGatewayConfig implements GatewayConfig
 {

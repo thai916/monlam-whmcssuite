@@ -84,6 +84,6 @@ features/quick_pay/lib/bootstrap.php
 features/quick_pay/lib/index.php
 hooks.php
 index.php
-mdbillingsuite_whmcs.php
+monlam_whmcssuite.php
 pay.php
 webhook.php

@@ -6,9 +6,9 @@
  */
 
 define('MDBS_QP_LIB', true);
-define('MDBS_VERSION', '0.1.0');
+define('MDBS_VERSION', '0.3.0');
 
-$lib = dirname(__DIR__, 3) . '/modules/addons/mdbillingsuite_whmcs/features/quick_pay/lib/';
+$lib = dirname(__DIR__, 3) . '/modules/addons/monlam_whmcssuite/features/quick_pay/lib/';
 require __DIR__ . '/harness.php';
 foreach (['Money', 'Security', 'Decision', 'Razorpay'] as $f) {
     require $lib . $f . '.php';
@@ -18,17 +18,17 @@ require $lib . 'Support.php';
 require $lib . 'Settings.php';
 require $lib . 'Links.php';
 
-use MdBillingSuite\QuickPay\ApiResult;
-use MdBillingSuite\QuickPay\Credentials;
-use MdBillingSuite\QuickPay\CurlTransport;
-use MdBillingSuite\QuickPay\Eligibility;
-use MdBillingSuite\QuickPay\LinkService;
-use MdBillingSuite\QuickPay\Money;
-use MdBillingSuite\QuickPay\PaymentDecision;
-use MdBillingSuite\QuickPay\RazorpayClient;
-use MdBillingSuite\QuickPay\Security;
-use MdBillingSuite\QuickPay\Transport;
-use MdBillingSuite\QuickPay\TransportResult;
+use MonlamWhmcsSuite\QuickPay\ApiResult;
+use MonlamWhmcsSuite\QuickPay\Credentials;
+use MonlamWhmcsSuite\QuickPay\CurlTransport;
+use MonlamWhmcsSuite\QuickPay\Eligibility;
+use MonlamWhmcsSuite\QuickPay\LinkService;
+use MonlamWhmcsSuite\QuickPay\Money;
+use MonlamWhmcsSuite\QuickPay\PaymentDecision;
+use MonlamWhmcsSuite\QuickPay\RazorpayClient;
+use MonlamWhmcsSuite\QuickPay\Security;
+use MonlamWhmcsSuite\QuickPay\Transport;
+use MonlamWhmcsSuite\QuickPay\TransportResult;
 
 // ---------------------------------------------------------------------------------------------
 group('Money (decimal-safe paise)');

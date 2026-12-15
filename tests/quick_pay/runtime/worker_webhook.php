@@ -5,7 +5,7 @@
  */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\QuickPay\Services;
+use MonlamWhmcsSuite\QuickPay\Services;
 
 [, $stateFile, $barrier, $bodyFile, $signature] = $argv;
 
@@ -22,7 +22,7 @@ while (!file_exists($barrier) && microtime(true) < $deadline) {
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_SERVER['HTTP_X_RAZORPAY_SIGNATURE'] = $signature;
 ob_start();
-MdBillingSuite\QuickPay\WebhookEndpoint::handle((string) file_get_contents($bodyFile));
+MonlamWhmcsSuite\QuickPay\WebhookEndpoint::handle((string) file_get_contents($bodyFile));
 $out = (string) ob_get_clean();
 $j = json_decode($out, true);
 echo 'RESULT:', ($j['status'] ?? $out), "\n";

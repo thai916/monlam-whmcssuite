@@ -2,13 +2,13 @@
 /** WHMCS RUNTIME (mocked Razorpay): payment-link lifecycle, cancellation, ambiguity, hooks, cron, concurrency. */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\QuickPay\Cron;
-use MdBillingSuite\QuickPay\LinkService;
-use MdBillingSuite\QuickPay\Services;
-use MdBillingSuite\QuickPay\Settings;
+use MonlamWhmcsSuite\QuickPay\Cron;
+use MonlamWhmcsSuite\QuickPay\LinkService;
+use MonlamWhmcsSuite\QuickPay\Services;
+use MonlamWhmcsSuite\QuickPay\Settings;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
@@ -397,9 +397,9 @@ t('gateway switched away from Razorpay on the invoice: link cancelled', function
 t('hooks never throw into WHMCS even when the module is broken', function () use ($addFee) {
     $i = Sc::invoice('500.00');
     Sc::liveLink($i);
-    $broken = new class implements MdBillingSuite\QuickPay\GatewayConfig {
+    $broken = new class implements MonlamWhmcsSuite\QuickPay\GatewayConfig {
         public function moduleName(): string { throw new RuntimeException('boom'); }
-        public function credentials(): ?MdBillingSuite\QuickPay\Credentials { throw new RuntimeException('boom'); }
+        public function credentials(): ?MonlamWhmcsSuite\QuickPay\Credentials { throw new RuntimeException('boom'); }
         public function unavailableReason(): string { return ''; }
     };
     Services::override('gatewayConfig', $broken);
@@ -477,13 +477,13 @@ t('an exception inside a cron task never escapes into WHMCS cron', function () u
     $i = Sc::invoice('30.00');
     Sc::liveLink($i);
     $due($i);
-    Services::override('transport', new class implements MdBillingSuite\QuickPay\Transport {
-        public function send(string $m, string $u, ?array $j, MdBillingSuite\QuickPay\Credentials $c): MdBillingSuite\QuickPay\TransportResult { throw new RuntimeException('network exploded'); }
+    Services::override('transport', new class implements MonlamWhmcsSuite\QuickPay\Transport {
+        public function send(string $m, string $u, ?array $j, MonlamWhmcsSuite\QuickPay\Credentials $c): MonlamWhmcsSuite\QuickPay\TransportResult { throw new RuntimeException('network exploded'); }
     });
     $s = Cron::run();
     Services::override('transport', Sc::$rzp);
     ok($s['errors'] >= 1);
-    MdBillingSuite\QuickPay\HookHandlers::afterCron(); // the hook wrapper must not throw either
+    MonlamWhmcsSuite\QuickPay\HookHandlers::afterCron(); // the hook wrapper must not throw either
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -534,6 +534,6 @@ t('every request got the SAME Razorpay URL (or was told to retry), never a secon
 Fixtures::resetModuleData();
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();

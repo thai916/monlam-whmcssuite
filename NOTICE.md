@@ -1,6 +1,6 @@
 # NOTICE
 
-MD Billing Suite for WHMCS — Copyright (C) 2026 Yak Brains — AGPL-3.0-only (see `LICENSE`).
+Monlam WHMCS Suite — Copyright (C) 2026 Yak Brains — AGPL-3.0-only (see `LICENSE`).
 
 Provenance of the code base, preserved for attribution:
 * **Quick Pay feature** (`features/quick_pay/`): derived from *MD Quick Pay* v0.1.0 (Monlam Designs; its main file declared `@copyright Monlam Designs`, `@license AGPL-3.0-or-later`). Distributed here under the GNU AGPL version 3.

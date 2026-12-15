@@ -5,6 +5,6 @@ require __DIR__ . '/boot.php';
 while (microtime(true) < (float) $startAt) {
     usleep(500);
 }
-$h = \MdBillingSuite\PauseReminders\Container::hosting();
+$h = \MonlamWhmcsSuite\PauseReminders\Container::hosting();
 $r = $action === 'protect' ? $h->protect((int) $inv, (int) $sid, (int) $client, 1) : $h->release((int) $inv, (int) $sid, 1, 'concurrency');
 echo json_encode(['ok' => $r['ok'], 'code' => $r['code']]);

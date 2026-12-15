@@ -6,7 +6,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use MdBillingSuite\PauseReminders\GatewayInterface;
+use MonlamWhmcsSuite\PauseReminders\GatewayInterface;
 
 class FakeGateway implements GatewayInterface
 {

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use MdBillingSuite\PauseReminders\Support;
+use MonlamWhmcsSuite\PauseReminders\Support;
 
 /** Store whose first insertState() loses a race against another process. */
 class RacingStore extends ArrayStore
@@ -364,8 +364,8 @@ class HostingProtectionTest extends TestCase
         $store = new RacingStore();
         $f = new Fixture();
         $f->store = $store;
-        $f->audit = new \MdBillingSuite\PauseReminders\AuditLogger($store, $f->gw);
-        $f->hosting = new \MdBillingSuite\PauseReminders\HostingProtectionManager($store, $f->gw, $f->audit);
+        $f->audit = new \MonlamWhmcsSuite\PauseReminders\AuditLogger($store, $f->gw);
+        $f->hosting = new \MonlamWhmcsSuite\PauseReminders\HostingProtectionManager($store, $f->gw, $f->audit);
         $f->service(10, 1, 'Active', 0);
         $store->onLostRace = function (ArrayStore $s, $serviceId) use ($f) {
             // Another request applied protection first.

@@ -1,8 +1,9 @@
 <?php
 /**
- * Reproducible package build for MD Billing Suite.
+ * Reproducible package build for Monlam WHMCS Suite.
  *
- *   php tools/build.php                     builds dist/mdbillingsuite_whmcs-<version>-development-preview.zip (+ .sha256)
+ *   php tools/build.php                     builds dist/monlam_whmcssuite-<version>-development-preview.zip (+ .sha256)
+ *                                           and a copy monlam-whmcssuite<version>.zip in the repository root (0.3.0 -> 0.3)
  *   php tools/build.php --verify            builds twice and fails unless both archives are byte-identical
  *   php tools/build.php --update-manifest   rewrites tools/manifest.txt from the tree (developer action; review the diff)
  *
@@ -11,7 +12,7 @@
  */
 
 $root = dirname(__DIR__);
-$src = $root . '/modules/addons/mdbillingsuite_whmcs';
+$src = $root . '/modules/addons/monlam_whmcssuite';
 $dist = $root . '/dist';
 $manifestFile = __DIR__ . '/manifest.txt';
 const FIXED_MTIME = 1767225600; // 2026-01-01T00:00:00Z: the archive must not depend on build time
@@ -160,19 +161,19 @@ function build(string $src, array $files, string $target): void
         fail('cannot create ' . $target);
     }
     foreach ($files as $rel) {
-        $name = 'modules/addons/mdbillingsuite_whmcs/' . $rel;
+        $name = 'modules/addons/monlam_whmcssuite/' . $rel;
         $zip->addFromString($name, (string) file_get_contents("$src/$rel"));
         $zip->setMtimeName($name, FIXED_MTIME);
         $zip->setCompressionName($name, ZipArchive::CM_DEFLATE, 9);
         $zip->setExternalAttributesName($name, ZipArchive::OPSYS_UNIX, 0100644 << 16);
     }
-    $zip->setArchiveComment('MD Billing Suite - Development Preview - AGPL-3.0-only');
+    $zip->setArchiveComment('Monlam WHMCS Suite - Development Preview - AGPL-3.0-only');
     if (!$zip->close()) {
         fail('zip close failed');
     }
 }
 
-$target = "$dist/mdbillingsuite_whmcs-$version-development-preview.zip";
+$target = "$dist/monlam_whmcssuite-$version-development-preview.zip";
 build($src, $files, $target);
 $hash = hash_file('sha256', $target);
 
@@ -197,7 +198,7 @@ for ($i = 0; $i < $z->numFiles; $i++) {
 }
 $z->close();
 foreach ($names as $n) {
-    if (strpos($n, 'modules/addons/mdbillingsuite_whmcs/') !== 0 || preg_match('#(^|/)(tests?|fixtures?|mocks?|tools|dist)/#i', $n) || strpos($n, '..') !== false) {
+    if (strpos($n, 'modules/addons/monlam_whmcssuite/') !== 0 || preg_match('#(^|/)(tests?|fixtures?|mocks?|tools|dist)/#i', $n) || strpos($n, '..') !== false) {
         fail("unexpected entry in archive: $n");
     }
 }
@@ -205,3 +206,14 @@ echo "version : $version (Development Preview)\n";
 echo "archive : $target\n";
 echo "sha256  : $hash\n";
 echo 'files   : ' . count($names) . ' (' . number_format(filesize($target)) . " bytes)\n";
+// ---- convenience copy in the repository root: monlam-whmcssuite<version>.zip ---------------
+// "0.3.0" is written as "0.3"; older copies are removed so only the current version remains. Never committed (.gitignore).
+$short = preg_replace('/\.0$/', '', $version);
+foreach (glob("$root/monlam-whmcssuite*.zip") ?: [] as $old) {
+    @unlink($old);
+}
+$named = "$root/monlam-whmcssuite$short.zip";
+if (!copy($target, $named)) {
+    fail("could not write $named");
+}
+echo "copy    : $named\n";

@@ -5,15 +5,15 @@
  */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\Core\Features;
-use MdBillingSuite\Core\Kv;
-use MdBillingSuite\Core\Legacy;
-use MdBillingSuite\Core\Lifecycle;
-use MdBillingSuite\QuickPay\Secrets;
-use MdBillingSuite\QuickPay\TokenService;
+use MonlamWhmcsSuite\Core\Features;
+use MonlamWhmcsSuite\Core\Kv;
+use MonlamWhmcsSuite\Core\Legacy;
+use MonlamWhmcsSuite\Core\Lifecycle;
+use MonlamWhmcsSuite\QuickPay\Secrets;
+use MonlamWhmcsSuite\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Suite not activated before boot\n");
     exit(2);
 }
@@ -45,7 +45,7 @@ Features::reset();
 Features::load('pause_reminders');
 Features::load('quick_pay');
 // -- records as the standalone addons would have left them (written through the same code paths) --
-$r = MdBillingSuite\PauseReminders\Container::reminders()->savePause($inv, 1, ['pause' => 1, 'hosting' => 1, 'hosting_form' => 1, 'services' => [$svc], 'reason' => 'synthetic']);
+$r = MonlamWhmcsSuite\PauseReminders\Container::reminders()->savePause($inv, 1, ['pause' => 1, 'hosting' => 1, 'hosting_form' => 1, 'services' => [$svc], 'reason' => 'synthetic']);
 ok($r['ok'], json_encode($r));
 $token = TokenService::tokenFor($inv2, Sc::$clientId);
 [$link] = Sc::liveLink($inv2);
@@ -76,7 +76,7 @@ t('a payment URL issued before the handover still resolves (same secret, same in
 });
 t('protection claim and saved original survived: release restores the exact original', function () use ($svc, $inv) {
     eq(1, (int) Fx::svc($svc)['overideautosuspend']);
-    $res = MdBillingSuite\PauseReminders\Container::hosting()->release($inv, $svc, 1, 'migration test');
+    $res = MonlamWhmcsSuite\PauseReminders\Container::hosting()->release($inv, $svc, 1, 'migration test');
     ok($res['ok'], json_encode($res));
     eq([0, '0000-00-00'], [(int) Fx::svc($svc)['overideautosuspend'], Fx::svc($svc)['overidesuspenduntil']]);
 });
@@ -179,7 +179,7 @@ t('a retired (stub) copy that is still registered in WHMCS is NOT a conflict; de
     }
 });
 t('a stale WHMCS hook cache that still lists the retired addon causes NO duplicate processing (one EmailPreSend result source)', function () use ($tmp, $legacyDir, $inv2) {
-    // child process boots WHMCS with AddonModulesHooks = "md_quickpay,mdbillingsuite_whmcs" while the retired stub is in place
+    // child process boots WHMCS with AddonModulesHooks = "md_quickpay,monlam_whmcssuite" while the retired stub is in place
     $liveLegacy = 'D:/Laragon/www/whmcs8/modules/addons/md_quickpay';
     ok(strpos(file_get_contents($liveLegacy . '/hooks.php'), 'MDBS_RETIRED') !== false, 'the local legacy copy is retired');
     $old = \WHMCS\Config\Setting::getValue('AddonModulesHooks');
@@ -188,7 +188,7 @@ t('a stale WHMCS hook cache that still lists the retired addon causes NO duplica
         . '$n = 0; foreach ((array) run_hook("EmailPreSend", ["messagename" => "Invoice Created", "relid" => ' . (int) $inv2 . ', "mergefields" => []]) as $r) { if (is_array($r) && array_key_exists("md_payment_url", $r)) { $n++; } }'
         . 'echo "responders=$n hooksSetting=" . \WHMCS\Config\Setting::getValue("AddonModulesHooks");');
     try {
-        \WHMCS\Config\Setting::setValue('AddonModulesHooks', 'md_quickpay,mdbillingsuite_whmcs');
+        \WHMCS\Config\Setting::setValue('AddonModulesHooks', 'md_quickpay,monlam_whmcssuite');
         $out = shell_exec(escapeshellarg(getenv('MDQP_PHP') ?: PHP_BINARY) . ' -c ' . escapeshellarg((string) getenv('MDQP_INI')) . ' ' . escapeshellarg($script) . ' 2>&1');
     } finally {
         \WHMCS\Config\Setting::setValue('AddonModulesHooks', $old);
@@ -246,5 +246,5 @@ Fx::resetModuleData();
 Fixtures::resetModuleData();
 Kv::set('state:pause_reminders', 'disabled');
 Kv::set('state:quick_pay', 'disabled');
-Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->where('setting', 'enable_hosting_protection')->update(['value' => '']);
+Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->where('setting', 'enable_hosting_protection')->update(['value' => '']);
 finish();

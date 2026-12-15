@@ -29,7 +29,7 @@ final class Fx
         }
         file_put_contents($dir . '/mdbstest.php', <<<'PHP'
 <?php
-// MD Billing Suite TEST-ONLY server module: no network, no side effects beyond WHMCS's own bookkeeping.
+// Monlam WHMCS Suite TEST-ONLY server module: no network, no side effects beyond WHMCS's own bookkeeping.
 if (!defined('WHMCS')) { die('no'); }
 function mdbstest_MetaData() { return ['DisplayName' => 'MDBS test (no-op)', 'APIVersion' => '1.1', 'RequiresServer' => false]; }
 function mdbstest_ConfigOptions() { return []; }
@@ -170,17 +170,17 @@ PHP
         foreach (['mod_md_pause_reminders', 'mod_md_pause_reminder_services', 'mod_md_pause_service_state', 'mod_md_pause_reminder_logs'] as $t) {
             Capsule::table($t)->delete();
         }
-        \MdBillingSuite\Core\Kv::set('state:pause_reminders', 'enabled');
-        \MdBillingSuite\PauseReminders\Support::setNewOperationsAllowed(true);
+        \MonlamWhmcsSuite\Core\Kv::set('state:pause_reminders', 'enabled');
+        \MonlamWhmcsSuite\PauseReminders\Support::setNewOperationsAllowed(true);
     }
 
     public static function setHostingProtection(bool $on): void
     {
-        $q = Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->where('setting', 'enable_hosting_protection');
+        $q = Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->where('setting', 'enable_hosting_protection');
         if ($q->exists()) {
             $q->update(['value' => $on ? 'on' : '']);
         } else {
-            Capsule::table('tbladdonmodules')->insert(['module' => 'mdbillingsuite_whmcs', 'setting' => 'enable_hosting_protection', 'value' => $on ? 'on' : '']);
+            Capsule::table('tbladdonmodules')->insert(['module' => 'monlam_whmcssuite', 'setting' => 'enable_hosting_protection', 'value' => $on ? 'on' : '']);
         }
     }
 

@@ -3,10 +3,10 @@
  * Scenario helpers for WHMCS-runtime tests. Test-only, never packaged.
  */
 
-use MdBillingSuite\QuickPay\LinkService;
-use MdBillingSuite\QuickPay\PaymentProcessor;
-use MdBillingSuite\QuickPay\Services;
-use MdBillingSuite\QuickPay\TokenService;
+use MonlamWhmcsSuite\QuickPay\LinkService;
+use MonlamWhmcsSuite\QuickPay\PaymentProcessor;
+use MonlamWhmcsSuite\QuickPay\Services;
+use MonlamWhmcsSuite\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
 final class Sc
@@ -78,7 +78,7 @@ final class Sc
 
     public static function inv(int $id): array
     {
-        return MdBillingSuite\QuickPay\InvoiceService::facts($id);
+        return MonlamWhmcsSuite\QuickPay\InvoiceService::facts($id);
     }
 
     /** Create the invoice's live link through the guest flow and return [row, url]. */
@@ -98,11 +98,11 @@ final class Sc
      */
     public static function webhook(string $body, ?string $signature = null, ?string $secret = null): string
     {
-        $secret = $secret ?? MdBillingSuite\QuickPay\Secrets::get('webhook_secret');
+        $secret = $secret ?? MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret');
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_SERVER['HTTP_X_RAZORPAY_SIGNATURE'] = $signature ?? hash_hmac('sha256', $body, (string) $secret);
         ob_start();
-        MdBillingSuite\QuickPay\WebhookEndpoint::handle($body);
+        MonlamWhmcsSuite\QuickPay\WebhookEndpoint::handle($body);
         $out = (string) ob_get_clean();
         $j = json_decode($out, true);
         return (string) ($j['status'] ?? $out);

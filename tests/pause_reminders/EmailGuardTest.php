@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use MdBillingSuite\PauseReminders\EmailGuard;
+use MonlamWhmcsSuite\PauseReminders\EmailGuard;
 
 class EmailGuardTest extends TestCase
 {
@@ -45,7 +45,7 @@ class EmailGuardTest extends TestCase
 
     public function testAllFourReminderTemplatesAreSuppressedForAPausedInvoice()
     {
-        foreach (\MdBillingSuite\PauseReminders\Support::builtInTemplates() as $name) {
+        foreach (\MonlamWhmcsSuite\PauseReminders\Support::builtInTemplates() as $name) {
             $this->assertTrue($this->decide($name, 101), $name);
         }
     }

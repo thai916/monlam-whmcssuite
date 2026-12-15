@@ -2,8 +2,8 @@
 /** WHMCS RUNTIME: hosting protection against REAL tblhosting, UpdateClientProduct and WHMCS's native automation (cron). */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\PauseReminders\Container;
-use MdBillingSuite\PauseReminders\HostingProtectionManager as HPM;
+use MonlamWhmcsSuite\PauseReminders\Container;
+use MonlamWhmcsSuite\PauseReminders\HostingProtectionManager as HPM;
 use WHMCS\Database\Capsule;
 
 Fx::purge();
@@ -170,7 +170,7 @@ t('forcing restoration of a conflict writes the saved original back', function (
 });
 
 /** Gateway wrapper with failure injection around the REAL WhmcsGateway. */
-class FaultyGateway implements \MdBillingSuite\PauseReminders\GatewayInterface
+class FaultyGateway implements \MonlamWhmcsSuite\PauseReminders\GatewayInterface
 {
     public $inner;
     public $failWrites = 0;      // next N setServiceOverride calls fail

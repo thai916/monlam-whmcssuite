@@ -2,16 +2,16 @@
 /** WHMCS RUNTIME: EmailPreSend / EmailTplMergeFields via WHMCS's own hook dispatcher; tokens; eligibility. */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\QuickPay\HookHandlers;
-use MdBillingSuite\QuickPay\Security;
-use MdBillingSuite\QuickPay\Services;
-use MdBillingSuite\QuickPay\Settings;
-use MdBillingSuite\QuickPay\TokenService;
+use MonlamWhmcsSuite\QuickPay\HookHandlers;
+use MonlamWhmcsSuite\QuickPay\Security;
+use MonlamWhmcsSuite\QuickPay\Services;
+use MonlamWhmcsSuite\QuickPay\Settings;
+use MonlamWhmcsSuite\QuickPay\TokenService;
 use WHMCS\Database\Capsule;
 
 // The addon must already be activated (with WHMCS's cached hook list) BEFORE this process boots,
 // because WHMCS reads that list at init. tests/run-runtime.ps1 activates it in a prior process.
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
@@ -41,7 +41,7 @@ group('{$md_payment_url} for invoice emails');
 foreach ($tplNames as $tpl) {
     t("$tpl -> permanent URL (via WHMCS hook dispatcher)", function () use ($viaWhmcs, $tpl, $inv) {
         $u = $viaWhmcs($tpl, $inv);
-        ok(strpos($u, 'http://whmcs8.test/modules/addons/mdbillingsuite_whmcs/pay.php?token=') === 0, $u);
+        ok(strpos($u, 'http://whmcs8.test/modules/addons/monlam_whmcssuite/pay.php?token=') === 0, $u);
         $token = substr($u, strpos($u, 'token=') + 6);
         ok(Security::isTokenShape($token), 'token shape');
         $ref = TokenService::resolve($token);
@@ -150,9 +150,9 @@ t('HTTPS is required for payment URLs unless the dev override is ticked', functi
     ok($send($inv)['md_payment_url'] !== '');
 });
 t('any internal error yields an empty field and never an exception (email still sends)', function () use ($inv, $empty) {
-    $broken = new class implements MdBillingSuite\QuickPay\GatewayConfig {
+    $broken = new class implements MonlamWhmcsSuite\QuickPay\GatewayConfig {
         public function moduleName(): string { throw new RuntimeException('boom'); }
-        public function credentials(): ?MdBillingSuite\QuickPay\Credentials { throw new RuntimeException('boom'); }
+        public function credentials(): ?MonlamWhmcsSuite\QuickPay\Credentials { throw new RuntimeException('boom'); }
         public function unavailableReason(): string { return ''; }
     };
     Services::override('gatewayConfig', $broken);
@@ -213,19 +213,19 @@ t('proxy headers are IGNORED by default (they are client-controlled)', function 
     $_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.9';
     $_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.7, 198.51.100.8';
     Settings::flush();
-    eq('203.0.113.5', MdBillingSuite\QuickPay\RateLimiter::clientBucket());
+    eq('203.0.113.5', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket());
 });
 t('behind a trusted proxy the selected header is used, only when it is a valid IP', function () {
     Fixtures::setSetting('ip_source', 'cf-connecting-ip');
-    eq('198.51.100.9', MdBillingSuite\QuickPay\RateLimiter::clientBucket());
+    eq('198.51.100.9', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket());
     $_SERVER['HTTP_CF_CONNECTING_IP'] = 'not-an-ip';
-    eq('203.0.113.5', MdBillingSuite\QuickPay\RateLimiter::clientBucket(), 'invalid value falls back to the socket address');
+    eq('203.0.113.5', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket(), 'invalid value falls back to the socket address');
     Fixtures::setSetting('ip_source', 'x-forwarded-for');
-    eq('198.51.100.8', MdBillingSuite\QuickPay\RateLimiter::clientBucket(), 'last entry (added by our proxy), not the spoofable first one');
+    eq('198.51.100.8', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket(), 'last entry (added by our proxy), not the spoofable first one');
     $_SERVER['HTTP_X_FORWARDED_FOR'] = '2001:db8::1';
-    eq('2001:db8::1', MdBillingSuite\QuickPay\RateLimiter::clientBucket());
+    eq('2001:db8::1', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket());
     Fixtures::setSetting('ip_source', 'bogus');
-    eq('203.0.113.5', MdBillingSuite\QuickPay\RateLimiter::clientBucket(), 'unknown setting value is ignored');
+    eq('203.0.113.5', MonlamWhmcsSuite\QuickPay\RateLimiter::clientBucket(), 'unknown setting value is ignored');
     Fixtures::setSetting('ip_source', 'remote_addr');
     unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_FORWARDED_FOR']);
 });
@@ -275,6 +275,6 @@ t('button appears with a URL and disappears without one', function () use ($snip
 
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();

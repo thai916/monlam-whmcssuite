@@ -2,13 +2,13 @@
 /** WHMCS RUNTIME (mocked Razorpay): verified payment reconciliation into real WHMCS accounting. */
 require __DIR__ . '/boot.php';
 
-use MdBillingSuite\QuickPay\Cron;
-use MdBillingSuite\QuickPay\PaymentProcessor;
-use MdBillingSuite\QuickPay\Services;
-use MdBillingSuite\QuickPay\Settings;
+use MonlamWhmcsSuite\QuickPay\Cron;
+use MonlamWhmcsSuite\QuickPay\PaymentProcessor;
+use MonlamWhmcsSuite\QuickPay\Services;
+use MonlamWhmcsSuite\QuickPay\Settings;
 use WHMCS\Database\Capsule;
 
-if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'mdbillingsuite_whmcs') {
+if (\WHMCS\Config\Setting::getValue('AddonModulesHooks') !== 'monlam_whmcssuite') {
     fwrite(STDERR, "Addon not activated before boot; run tests/run-runtime.ps1\n");
     exit(2);
 }
@@ -125,7 +125,7 @@ t('out-of-order events: cancelled/expired arriving AFTER paid never downgrade th
 t('out-of-order events: "paid" arriving after we had already queued a cancel still books the money', function () use ($deliver, $tx) {
     $inv = Sc::invoice('140.00');
     [$link] = Sc::liveLink($inv);
-    MdBillingSuite\QuickPay\LinkService::queueCancel($link, 'test_race');
+    MonlamWhmcsSuite\QuickPay\LinkService::queueCancel($link, 'test_race');
     $pid = Sc::$rzp->pay($link->rzp_link_id);          // customer paid before our cancel reached Razorpay
     eq('ok', $deliver(Sc::link($inv), $pid));
     eq(1, count($tx($pid)));
@@ -171,7 +171,7 @@ $concPid = Sc::$rzp->pay($concLink->rzp_link_id);
 $body = Sc::$rzp->webhookBody('payment_link.paid', $concLink->rzp_link_id, $concPid);
 $bodyFile = $state . '.body';
 file_put_contents($bodyFile, $body);
-$sig = hash_hmac('sha256', $body, MdBillingSuite\QuickPay\Secrets::get('webhook_secret'));
+$sig = hash_hmac('sha256', $body, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'));
 $barrier = $state . '.go';
 @unlink($barrier);
 $procs = [];
@@ -213,7 +213,7 @@ t('invalid signature -> 401, nothing happens, no Razorpay call', function () use
     eq('invalid_signature', Sc::webhook($body, ''));
     eq('invalid_signature', Sc::webhook($body, 'garbage'));
     eq('invalid_signature', Sc::webhook($body, hash_hmac('sha256', $body, 'some-other-secret')));
-    eq('invalid_signature', Sc::webhook($body . ' ', hash_hmac('sha256', $body, MdBillingSuite\QuickPay\Secrets::get('webhook_secret'))));
+    eq('invalid_signature', Sc::webhook($body . ' ', hash_hmac('sha256', $body, MonlamWhmcsSuite\QuickPay\Secrets::get('webhook_secret'))));
     eq($before, Sc::apiCalls());
     eq(0, count($tx($pid)));
     eq('Unpaid', Sc::inv($inv)['status']);
@@ -230,7 +230,7 @@ t('valid signature but invalid JSON -> 400', function () {
 t('non-POST -> 405; oversized body -> 413', function () {
     $_SERVER['REQUEST_METHOD'] = 'GET';
     ob_start();
-    MdBillingSuite\QuickPay\WebhookEndpoint::handle('{}');
+    MonlamWhmcsSuite\QuickPay\WebhookEndpoint::handle('{}');
     $o = json_decode((string) ob_get_clean(), true);
     eq('method_not_allowed', $o['status']);
     $big = json_encode(['event' => 'x', 'pad' => str_repeat('A', 1048600)]);
@@ -238,8 +238,8 @@ t('non-POST -> 405; oversized body -> 413', function () {
 });
 t('module inactive (deactivated) -> 503, never processes', function () use ($paidLink, $tx) {
     [, $link, $pid] = $paidLink('160.00');
-    $rows = Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->get();
-    Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->delete();
+    $rows = Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->get();
+    Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->delete();
     Settings::flush();
     $r = Sc::event('payment_link.paid', $link->rzp_link_id, $pid);
     foreach ($rows as $row) {
@@ -578,7 +578,7 @@ Sc::fresh();
 Fixtures::resetModuleData();
 Fixtures::purgeTestClients();
 Fixtures::purgeInrIfWeCreatedIt();
-Capsule::table('tbladdonmodules')->where('module', 'mdbillingsuite_whmcs')->whereNotIn('setting', ['version', 'access'])->delete();
+Capsule::table('tbladdonmodules')->where('module', 'monlam_whmcssuite')->whereNotIn('setting', ['version', 'access'])->delete();
 Settings::flush();
 finish();
 

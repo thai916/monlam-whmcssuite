@@ -8,3 +8,5 @@ docs/logs/raw/
 *.bak
 .env
 *.sha256.tmp
+monlam-whmcssuite*.zip
+dist-build-error.log
