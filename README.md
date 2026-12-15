@@ -44,7 +44,7 @@ It consolidates two earlier standalone projects (MD Pause Reminders v0.1, MD Qui
 | Razorpay | mocked API only; official `razorpay-whmcs` module required for Quick Pay but **never run alongside** |
 
 ## Installation
-1. Build the package with `php tools/build.php` (writes `monlam-whmcssuite<version>.zip`, e.g. `monlam-whmcssuite0.3.zip`, plus a checksummed copy in `dist/`). The older v0.1.0 package (identifier `mdbillingsuite_whmcs`) is on the [GitHub releases](../../releases) page; upgrading from it is described in [`docs/MIGRATION.md`](modules/addons/monlam_whmcssuite/docs/MIGRATION.md).
+1. Build the package with `php tools/build.php` (writes `monlam_whmcssuite<version>.zip`, e.g. `monlam_whmcssuite0.3.2.zip`, plus a checksummed copy in `dist/`). The older v0.1.0 package (identifier `mdbillingsuite_whmcs`) is on the [GitHub releases](../../releases) page; upgrading from it is described in [`docs/MIGRATION.md`](modules/addons/monlam_whmcssuite/docs/MIGRATION.md).
 2. Extract into the WHMCS root so you get **`modules/addons/monlam_whmcssuite/`** (main file `monlam_whmcssuite.php`).
 3. *Setup ▸ Addon Modules ▸ Monlam WHMCS Suite ▸ Activate*. Tables are created and both features start **disabled**.
 4. Under **Access Control** grant your administrator roles access. Roles need the WHMCS permissions *Manage Invoice* and *Configure Addon Modules* for state changes.

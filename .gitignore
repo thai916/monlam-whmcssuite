@@ -9,4 +9,5 @@ docs/logs/raw/
 .env
 *.sha256.tmp
 monlam-whmcssuite*.zip
+monlam_whmcssuite*.zip
 dist-build-error.log

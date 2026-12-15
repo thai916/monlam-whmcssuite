@@ -206,13 +206,13 @@ echo "version : $version (Development Preview)\n";
 echo "archive : $target\n";
 echo "sha256  : $hash\n";
 echo 'files   : ' . count($names) . ' (' . number_format(filesize($target)) . " bytes)\n";
-// ---- convenience copy in the repository root: monlam-whmcssuite<version>.zip ---------------
+// ---- convenience copy in the repository root: monlam_whmcssuite<version>.zip (underscore, owner rule since 0.3.2) ---------------
 // "0.3.0" is written as "0.3"; older copies are removed so only the current version remains. Never committed (.gitignore).
 $short = preg_replace('/\.0$/', '', $version);
-foreach (glob("$root/monlam-whmcssuite*.zip") ?: [] as $old) {
+foreach (array_merge(glob("$root/monlam_whmcssuite*.zip") ?: [], glob("$root/monlam-whmcssuite*.zip") ?: []) as $old) {
     @unlink($old);
 }
-$named = "$root/monlam-whmcssuite$short.zip";
+$named = "$root/monlam_whmcssuite$short.zip";
 if (!copy($target, $named)) {
     fail("could not write $named");
 }
