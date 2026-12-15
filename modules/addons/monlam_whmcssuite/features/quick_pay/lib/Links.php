@@ -20,7 +20,8 @@ final class LinkService
 {
     private const T = 'mod_md_quickpay_links';
     public const NON_TERMINAL = ['creating', 'created', 'uncertain', 'cancel_pending', 'partially_paid'];
-    private const BACKOFF = [600, 1800, 7200, 21600, 86400];
+    // Checks of a live link: every ~5 minutes for the first quarter hour (when customers usually pay), then slower.
+    private const BACKOFF = [300, 300, 300, 600, 1800, 7200, 21600, 86400];
     private const MIN_REMAINING_FOR_REUSE = 3600;
 
     public static function ts(?int $t = null): string
@@ -179,7 +180,7 @@ final class LinkService
         $ref = self::reference($rowId, $env);
         Capsule::table(self::T)->where('id', $rowId)->update(['reference_id' => $ref]);
 
-        $payload = RazorpayClient::buildCreatePayload($amount, $ref, 'Invoice #' . $facts['number'], $expireBy, $invoiceId);
+        $payload = RazorpayClient::buildCreatePayload($amount, $ref, 'Invoice #' . $facts['number'], $expireBy, $invoiceId, Urls::payReturn($ref));
         $res = $client->createLink($payload);
         Log::api('create_link', ['reference_id' => $ref, 'amount' => $amount], ['kind' => $res->kind, 'status' => $res->status]);
 

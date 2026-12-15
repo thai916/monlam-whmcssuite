@@ -259,6 +259,13 @@ t('payload never uses the official module\'s whmcs_order_id note and sends no cu
     ok(strpos($json, 'customer') === false);
     ok(strpos($json, 'callback') === false);
 });
+t('return page callback: https only, GET, carries only the reference', function () {
+    $p = RazorpayClient::buildCreatePayload(100, 'mdqpl_ab12cd_9', 'd', 1, 5, 'https://billing.example.com/modules/addons/monlam_whmcssuite/pay.php?return=mdqpl_ab12cd_9');
+    eq('https://billing.example.com/modules/addons/monlam_whmcssuite/pay.php?return=mdqpl_ab12cd_9', $p['callback_url']);
+    eq('get', $p['callback_method']);
+    $plain = RazorpayClient::buildCreatePayload(100, 'r', 'd', 1, 5, 'http://insecure.example.com/pay.php?return=r');
+    ok(!isset($plain['callback_url']) && !isset($plain['callback_method']));
+});
 t('amount is an integer (never a float)', function () {
     ok(is_int(RazorpayClient::buildCreatePayload(100, 'r', 'd', 1, 5)['amount']));
 });
@@ -368,11 +375,13 @@ t('the real cURL transport refuses any host other than api.razorpay.com (no netw
 group('Link scheduling helpers');
 
 t('backoff grows and is capped at 24h', function () {
-    eq(600, LinkService::backoff(0));
-    eq(1800, LinkService::backoff(1));
-    eq(86400, LinkService::backoff(4));
+    eq(300, LinkService::backoff(0));
+    eq(300, LinkService::backoff(2));
+    eq(600, LinkService::backoff(3));
+    eq(1800, LinkService::backoff(4));
+    eq(86400, LinkService::backoff(7));
     eq(86400, LinkService::backoff(999));
-    eq(600, LinkService::backoff(-5));
+    eq(300, LinkService::backoff(-5));
 });
 t('non-terminal statuses are exactly the live ones', function () {
     eq(['creating', 'created', 'uncertain', 'cancel_pending', 'partially_paid'], LinkService::NON_TERMINAL);

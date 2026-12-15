@@ -187,6 +187,13 @@ final class Urls
         return $base === null ? null : $base . '/modules/addons/monlam_whmcssuite/pay.php?token=' . rawurlencode($token);
     }
 
+    /** Where Razorpay sends the customer after paying (identifies the link by its reference, which is not a secret). */
+    public static function payReturn(string $reference): ?string
+    {
+        $base = self::base();
+        return $base === null ? null : $base . '/modules/addons/monlam_whmcssuite/pay.php?return=' . rawurlencode($reference);
+    }
+
     /** For display in the admin area (does not enforce HTTPS). */
     public static function webhook(): string
     {

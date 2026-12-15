@@ -72,6 +72,10 @@ final class PayEndpoint
             Page::message(429, 'Too many requests', 'Please wait a few minutes and try again.');
             return;
         }
+        if ($method !== 'POST' && isset($_GET['return'])) {
+            self::returnPage((string) $_GET['return'], $ip);
+            return;
+        }
         $token = $method === 'POST' ? ($_POST['token'] ?? '') : ($_GET['token'] ?? '');
         $ref = TokenService::resolve($token);
         if ($ref === null) {
@@ -160,6 +164,42 @@ final class PayEndpoint
         }
     }
 
+    /**
+     * The customer is back from the payment page. Nothing in the query string is trusted: the reference only selects
+     * one of our links, which is then re-read from Razorpay and reconciled exactly as the webhook would do it.
+     */
+    private static function returnPage(string $reference, string $ip): void
+    {
+        if (!RateLimiter::hit('return:' . $ip, 30, 600)) {
+            Page::message(429, 'Too many requests', 'Please wait a few minutes and try again.');
+            return;
+        }
+        $link = preg_match('/^mdqp[tl]_[a-f0-9]{6}_\d{1,12}$/', $reference)
+            ? Capsule::table('mod_md_quickpay_links')->where('reference_id', $reference)->first() : null;
+        if (!$link) {
+            Page::message(404, 'Link not valid', 'This payment link is not valid.');
+            return;
+        }
+        $creds = Services::gatewayConfig()->credentials();
+        if ($creds !== null && $creds->env() === $link->env && $link->rzp_link_id !== null) {
+            try {
+                LinkService::refresh($link, new RazorpayClient(Services::transport(), $creds));
+            } catch (\Throwable $e) {
+                // not fatal for the customer: the webhook and the cron finish it
+            }
+        }
+        $facts = InvoiceService::facts((int) $link->invoice_id);
+        $number = $facts['found'] ? $facts['number'] : (string) $link->invoice_id;
+        if ($facts['found'] && $facts['status'] === 'Paid') {
+            Page::message(200, 'Payment received', 'Thank you. Your payment was received and invoice #' . $number . ' is now paid. A confirmation email is on its way.');
+            return;
+        }
+        $paid = Capsule::table('mod_md_quickpay_payments')->where('link_id', (int) $link->id)->exists();
+        Page::message(200, $paid ? 'Payment received' : 'Payment not completed',
+            $paid ? 'Thank you. We have received your payment for invoice #' . $number . ' and are confirming it. You will get a confirmation email shortly.'
+                  : 'We have not received a payment for invoice #' . $number . ' yet. If you completed the payment, it will be confirmed shortly; otherwise please open the payment link from your email again.');
+    }
+
     private static function paymentsAvailable(): bool
     {
         if (!Settings::enabled()) {
@@ -174,7 +214,7 @@ final class PayEndpoint
         $csrf = Security::csrfIssue($secret, $ref['token_hash']);
         $body = '<h1>Pay invoice #' . Security::e($facts['number']) . '</h1>'
             . '<div class="amt">' . Security::e(Money::display($facts['balancePaise'])) . '</div>'
-            . '<p>Amount due. You will be taken to Razorpay\'s secure payment page where you can pay by UPI, net banking or card.</p>'
+            . '<p>Amount due. You will be taken to our secure payment page where you can pay by UPI, net banking or card.</p>'
             . '<form method="post" action="' . Security::e(strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?')) . '">'
             . '<input type="hidden" name="token" value="' . Security::e((string) ($_GET['token'] ?? '')) . '">'
             . '<input type="hidden" name="csrf" value="' . Security::e($csrf) . '">'
@@ -191,6 +231,12 @@ final class WebhookEndpoint
 
     private static function respond(int $status, string $result): void
     {
+        try {
+            if (\MonlamWhmcsSuite\Core\Kv::tableExists()) {
+                \MonlamWhmcsSuite\Core\Kv::set('qp_webhook_last', date('Y-m-d H:i:s') . ' ' . $status . ' ' . $result);
+            }
+        } catch (\Throwable $e) {
+        }
         if (!headers_sent()) {
             http_response_code($status);
             header('Content-Type: application/json');

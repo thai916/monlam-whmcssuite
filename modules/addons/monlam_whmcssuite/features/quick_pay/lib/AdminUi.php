@@ -148,6 +148,21 @@ final class AdminUi
         return $out;
     }
 
+    /** The last webhook call and what it answered: shows at a glance whether Razorpay's webhooks get through. */
+    private static function lastWebhook(): string
+    {
+        $last = \MonlamWhmcsSuite\Core\Kv::tableExists() ? \MonlamWhmcsSuite\Core\Kv::get('qp_webhook_last') : '';
+        if ($last === '') {
+            return '<span class="label label-warning">none yet</span> Check the webhook URL, mode (test/live) and events in the Razorpay dashboard.';
+        }
+        $parts = explode(' ', $last, 4);
+        $code = (int) ($parts[2] ?? 0);
+        $hint = $code === 401 ? ' The secret in Razorpay does not match the webhook secret above: copy it again.'
+            : ($code >= 500 ? ' The suite could not process it; Razorpay retries and the cron catches up.' : '');
+        return '<span class="label label-' . ($code === 200 ? 'success' : 'danger') . '">' . Security::e($code . ' ' . ($parts[3] ?? '')) . '</span> '
+            . Security::e(($parts[0] ?? '') . ' ' . ($parts[1] ?? '')) . Security::e($hint);
+    }
+
     private static function statusPanel(?string $revealed): string
     {
         $cfg = Services::gatewayConfig();
@@ -167,6 +182,7 @@ final class AdminUi
                 : ($revealed !== null ? '<input type="text" readonly class="form-control input-inline" style="width:70%" value="' . Security::e($revealed) . '" onclick="this.select()">'
                     : '<code>' . Security::e(Secrets::mask($secret)) . '</code>')
                 . ' ' . self::post('reveal_secret', [], 'Reveal') . self::post('rotate_secret', [], 'Rotate', 'btn-warning btn-sm', 'Rotating invalidates the secret configured in Razorpay until you update it. Continue?')],
+            ['Last webhook received', self::lastWebhook()],
             ['Razorpay events to subscribe', '<code>payment_link.paid</code> <code>payment_link.cancelled</code> <code>payment_link.expired</code>'],
             ['Live (non-terminal) links', (string) $live],
             ['Payments needing attention', $review > 0 ? '<span class="label label-danger">' . $review . '</span>' : '0'],

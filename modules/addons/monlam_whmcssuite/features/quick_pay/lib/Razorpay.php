@@ -241,9 +241,9 @@ final class RazorpayClient
     }
 
     /** Pure payload builder (unit-tested). */
-    public static function buildCreatePayload(int $amountPaise, string $referenceId, string $description, int $expireBy, int $invoiceId): array
+    public static function buildCreatePayload(int $amountPaise, string $referenceId, string $description, int $expireBy, int $invoiceId, ?string $callbackUrl = null): array
     {
-        return [
+        $payload = [
             'amount' => $amountPaise,
             'currency' => 'INR',
             'accept_partial' => false,
@@ -256,6 +256,13 @@ final class RazorpayClient
             // handler keys off that note and must never match our payments.
             'notes' => ['md_qp' => '1', 'md_qp_invoice_id' => (string) $invoiceId],
         ];
+        if ($callbackUrl !== null && strpos($callbackUrl, 'https://') === 0) {
+            // After paying, Razorpay sends the customer back here; the return page verifies the payment server-side
+            // and books it at once, so the invoice is not left waiting for the webhook or the cron.
+            $payload['callback_url'] = $callbackUrl;
+            $payload['callback_method'] = 'get';
+        }
+        return $payload;
     }
 
     public function createLink(array $payload): ApiResult

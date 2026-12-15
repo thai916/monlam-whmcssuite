@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.4] - Development Preview
+
+Unit-tested only; the return page and webhook status have not yet run against Razorpay.
+
+### Fixed
+- A paid Quick Pay invoice could stay Unpaid for 1–2 hours. When the Razorpay webhook does not get through, only the cron catches the payment, and it checked a fresh link after 10 minutes, then 30 minutes, then 2 hours.
+  - Return page: new payment links send the customer back to `pay.php?return=<reference>` after paying. That page re-reads the link and payment from Razorpay, verifies them like the webhook does, and books the payment at once with `AddInvoicePayment`, which also sends WHMCS's payment confirmation email. The customer sees "Payment received". Links created before 0.3.4 don't have this.
+  - Cron checks a live link every ~5 minutes for its first quarter hour, then backs off (10 min, 30 min, 2 h, 6 h, 24 h).
+- Quick Pay admin page: a new "Last webhook received" row shows when Razorpay last called the webhook and what it got back (e.g. 401 = secret mismatch).
+
+### Changed
+- Pay page text: "our secure payment page" instead of "Razorpay's secure payment page".
+
 ## [0.3.3] - Development Preview
 
 Unit-tested only; not yet run in a WHMCS 9 install.
