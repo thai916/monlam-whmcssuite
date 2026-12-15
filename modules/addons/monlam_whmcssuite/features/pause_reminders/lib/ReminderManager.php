@@ -302,10 +302,12 @@ final class ReminderManager
             return self::res(false, 'duplicate_submit');
         }
 
-        // 1) Due date through the documented API, then verify.
+        // 1) Due date through the documented API, then verify. Skipped when it does not change (WHMCS 9 rejects
+        //    UpdateInvoice on non-Draft invoices under invoice immutability, and there is nothing to write).
         $originalDue = Support::parseDate(substr((string) $invoice['duedate'], 0, 10));
-        $write = $this->gateway->setInvoiceDueDate($invoiceId, $due['date']);
-        $verified = $this->gateway->readInvoiceDueDate($invoiceId);
+        $dueChanged = $originalDue !== $due['date'];
+        $write = $dueChanged ? $this->gateway->setInvoiceDueDate($invoiceId, $due['date']) : array('ok' => true, 'error' => '');
+        $verified = $dueChanged ? $this->gateway->readInvoiceDueDate($invoiceId) : $due['date'];
         if (!$write['ok'] || $verified !== $due['date']) {
             if ($verified !== null && $originalDue !== null && $verified !== $originalDue) {
                 $this->gateway->setInvoiceDueDate($invoiceId, $originalDue); // compensating action
@@ -314,7 +316,10 @@ final class ReminderManager
             $this->audit->significant($invoiceId, null, $adminId, 'due_date_update_failed', Support::truncate($error, 300));
             return self::res(false, 'due_date_failed', array('error' => $error));
         }
-        $this->audit->significant($invoiceId, null, $adminId, 'invoice_due_date_changed', ($originalDue === null ? '?' : $originalDue) . ' -> ' . $due['date']);
+        if ($dueChanged) {
+            $this->audit->significant($invoiceId, null, $adminId, 'invoice_due_date_changed', ($originalDue === null ? '?' : $originalDue) . ' -> ' . $due['date']
+                . (!empty($write['direct']) ? ' (direct write: UpdateInvoice refused by invoice immutability)' : ''));
+        }
 
         // 2) Remove the pause. If this fails the invoice is still paused: undo the due date.
         try {
@@ -331,7 +336,7 @@ final class ReminderManager
                 'email_attempted_at' => null,
             ));
         } catch (\Throwable $e) {
-            if ($originalDue !== null) {
+            if ($dueChanged && $originalDue !== null) {
                 $this->gateway->setInvoiceDueDate($invoiceId, $originalDue);
             }
             $this->audit->event($invoiceId, null, $adminId, 'resume_failed', Support::truncate($e->getMessage(), 300));

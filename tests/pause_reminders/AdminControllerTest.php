@@ -175,6 +175,14 @@ class AdminControllerTest extends TestCase
         $this->assertSame('2027-01-04', $this->f->store->getRecord(7)['resumed_due_date']);
     }
 
+    public function testResumePageDefaultsToAFutureDueDateInsteadOfMovingItEarlier()
+    {
+        $this->f->invoice(7, 1, 'Unpaid', 100, 100, '2027-01-04');
+        $this->f->pause(7);
+        $page = $this->get(array('action' => 'resume', 'invoiceid' => '7'));
+        $this->assertContains('value="2027-01-04"', $page);
+    }
+
     public function testQuickToggleFailureShowsTheErrorAndDoesNotRedirect()
     {
         $this->f->invoice(5, 1, 'Paid', 100, 0);

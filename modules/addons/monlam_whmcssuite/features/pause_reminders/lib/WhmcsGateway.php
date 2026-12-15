@@ -88,7 +88,19 @@ final class WhmcsGateway implements GatewayInterface
         if (is_array($result) && isset($result['result']) && $result['result'] === 'success') {
             return array('ok' => true, 'error' => '');
         }
-        return array('ok' => false, 'error' => is_array($result) && isset($result['message']) ? (string) $result['message'] : 'Unknown API error');
+        $error = is_array($result) && isset($result['message']) ? (string) $result['message'] : 'Unknown API error';
+        // WHMCS 9 invoice immutability: UpdateInvoice recalculates totals, which is refused on non-Draft invoices
+        // ('cannot modify the "subtotal" attribute ...') even when only the due date is sent. The due date is not
+        // an immutable financial attribute, so only that column is written; the caller verifies and audits it.
+        if (stripos($error, 'cannot modify') !== false && Support::parseDate($date) !== null) {
+            try {
+                Capsule::table('tblinvoices')->where('id', $invoiceId)->where('status', 'Unpaid')->update(array('duedate' => $date));
+                return array('ok' => true, 'error' => '', 'direct' => true);
+            } catch (\Throwable $e) {
+                return array('ok' => false, 'error' => $error . ' / ' . $e->getMessage());
+            }
+        }
+        return array('ok' => false, 'error' => $error);
     }
 
     public function readInvoiceDueDate(int $invoiceId): ?string

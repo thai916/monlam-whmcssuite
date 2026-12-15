@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.2] - Development Preview
+
+Unit-tested only; not yet run in a WHMCS 9 install.
+
+### Fixed
+- Resume failed on WHMCS 9 with "cannot modify the "subtotal" attribute on an invoice that is in the "Unpaid" status": UpdateInvoice is refused on non-Draft invoices under invoice immutability, even when only the due date is sent.
+  - Resume no longer touches the invoice when the due date does not change.
+  - The resume page now defaults to the current due date while it is still in the future (it used to move it earlier, to today + 7).
+  - When the due date must change and UpdateInvoice is refused by immutability, only `tblinvoices.duedate` is written (Unpaid invoices only), then verified and audited as a direct write.
+
 ## [0.3.1] - Development Preview
 
 Not yet tested in a running WHMCS (unit tests only); verify on WHMCS 9 before production use.

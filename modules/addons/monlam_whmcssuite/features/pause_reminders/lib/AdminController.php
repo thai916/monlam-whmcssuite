@@ -227,15 +227,20 @@ final class AdminController
         return array($action, array('type' => 'danger', 'messages' => array(Lang::t('err.unknown_action'))), $submitted);
     }
 
+    /** Default new due date: the current one while it is still in the future, else today + DEFAULT_RESUME_DAYS. */
+    private static function resumeDueDate(array $invoice, string $today): string
+    {
+        $current = Support::parseDate(substr((string) $invoice['duedate'], 0, 10));
+        return $current !== null && $current > $today ? $current : Support::addDays($today, Support::DEFAULT_RESUME_DAYS);
+    }
+
     private function quickResume(int $invoiceId): array
     {
         $invoice = $this->gateway->getInvoice($invoiceId);
         if ($invoice === null) {
             return $this->reminders->resume($invoiceId, $this->adminId, array()); // returns the proper error
         }
-        $today = Support::today();
-        $current = Support::parseDate(substr((string) $invoice['duedate'], 0, 10));
-        $due = $current !== null && $current > $today ? $current : Support::addDays($today, Support::DEFAULT_RESUME_DAYS);
+        $due = self::resumeDueDate($invoice, Support::today());
         return $this->reminders->resume($invoiceId, $this->adminId, array(
             'due_date' => $due,
             'send_email' => false,
@@ -377,7 +382,7 @@ final class AdminController
         }
         $today = Support::today();
         $dueDefault = isset($submitted['due_date']) && $submitted['due_date'] !== ''
-            ? $submitted['due_date'] : Support::addDays($today, Support::DEFAULT_RESUME_DAYS);
+            ? $submitted['due_date'] : self::resumeDueDate($invoice, $today);
         $parsedDue = Support::parseDate($dueDefault);
         $releaseDefault = isset($submitted['hosting_date']) && $submitted['hosting_date'] !== ''
             ? $submitted['hosting_date']

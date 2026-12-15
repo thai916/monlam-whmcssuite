@@ -331,6 +331,19 @@ class ReminderManagerTest extends TestCase
         $this->assertContains('due_date_update_failed', $this->f->store->actions(1));
     }
 
+    public function testResumeWithAnUnchangedDueDateWritesNothingToTheInvoice()
+    {
+        // WHMCS 9 refuses UpdateInvoice on non-Draft invoices, so an unchanged due date must not call it at all.
+        $this->f->invoice(1, 1, 'Unpaid', 100, 100, '2027-01-04');
+        $this->f->pause(1);
+        $this->f->gw->dueDateBehaviour = 'fail';
+        $r = $this->f->rm->resume(1, 1, $this->resumeInput(1, array('due_date' => '2027-01-04')));
+        $this->assertTrue($r['ok']);
+        $this->assertSame('resumed', $this->record(1)['status']);
+        $this->assertSame(array(), $this->f->gw->dueDateWrites);
+        $this->assertNotContains('invoice_due_date_changed', $this->f->store->actions(1));
+    }
+
     public function testASuccessfulApiCallThatDidNotChangeTheDueDateIsTreatedAsAFailure()
     {
         $this->f->invoice(1);
