@@ -45,12 +45,14 @@ Every file in the package (see `tools/manifest.txt` in the source repository; th
 * `features/pause_reminders/lib/Support.php`
 * `features/pause_reminders/lib/View.php`
 * `features/pause_reminders/lib/WhmcsGateway.php`
+* `features/pause_reminders/lib/WhatsAppBridge.php`
 * `features/pause_reminders/templates/dashboard.php`
 * `features/pause_reminders/templates/history.php`
 * `features/pause_reminders/templates/hosting.php`
 * `features/pause_reminders/templates/invoice.php`
 * `features/pause_reminders/templates/layout.php`
 * `features/pause_reminders/templates/resume.php`
+* `features/pause_reminders/whatsapp/MonlamLateInvoiceNotifications.php` (copied into the WhatsApp addon, see PAUSE-REMINDERS-GUIDE.md)
 * `features/quick_pay/lib/AdminUi.php`
 * `features/quick_pay/lib/bootstrap.php`
 * `features/quick_pay/lib/Cron.php`

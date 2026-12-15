@@ -65,6 +65,16 @@ Lists every service the module has touched with its state (*Protected*, *Restore
 
 The module never overwrites a native override that was changed by an administrator while protection was active without one of these explicit decisions.
 
+## WhatsApp reminders (LinkNacional WhatsApp & Chatwoot addon)
+
+The WhatsApp addon's built-in "Invoice6DaysLate" and "Invoice15DaysLate" messages don't know about paused invoices. Use the suite's replacements instead:
+
+1. Install the WhatsApp addon (`modules/addons/lknhooknotification`), then open Addons → Monlam WHMCS Suite → Pause Reminders once. The dashboard confirms that the pause-aware notifications are installed. The daily cron re-copies them after an addon update.
+2. In the WhatsApp addon, create templates for **MonlamInvoice6DaysLate** and **MonlamInvoice15DaysLate**, and leave Invoice6DaysLate and Invoice15DaysLate off.
+3. Optional template parameters: `invoice_url` (client-area invoice page) and `md_payment_url` (the Quick Pay guest payment link).
+
+Paused invoices are skipped, and each skip is logged as "Payment reminder suppressed" (WhatsApp) in the invoice history. Edit `features/pause_reminders/whatsapp/MonlamLateInvoiceNotifications.php` in the suite, not the copy in the WhatsApp addon, because that copy gets overwritten.
+
 ## Things this module does not do
 
 It does not change invoice amounts, taxes, credits, transactions, global settings, email templates or core files. It does not pause late fees, automatic payment collection, automatic invoice cancellation or domain expiry, does not stop manual suspension, and does not unsuspend services.
